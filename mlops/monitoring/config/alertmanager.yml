@@ -1,0 +1,27 @@
+# AlertManager Configuration
+global:
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alertmanager@mlops.local'
+
+# 라우팅 규칙
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'web.hook'
+
+# 수신자 설정
+receivers:
+- name: 'web.hook'
+  webhook_configs:
+  - url: 'http://serving-gateway:8000/alerts'
+    send_resolved: true
+
+# 억제 규칙
+inhibit_rules:
+- source_match:
+    severity: 'critical'
+  target_match:
+    severity: 'warning'
+  equal: ['alertname', 'dev', 'instance']

@@ -1,0 +1,16 @@
+{
+  "mlflow_tracking_uri": "http://mlflow:5000",
+  "mlflow_experiment_name": "airflow-experiments",
+  "trading_symbols": "[\"AAPL\", \"GOOGL\", \"MSFT\", \"TSLA\", \"NVDA\"]",
+  "data_start_date": "2020-01-01",
+  "data_end_date": "2024-01-01",
+  "data_interval": "1d",
+  "model_type": "patch_tst",
+  "seq_len": "336",
+  "pred_len": "96",
+  "batch_size": "32",
+  "epochs": "50",
+  "learning_rate": "0.001",
+  "threshold_val_loss": "0.05",
+  "slack_webhook_url": ""
+}

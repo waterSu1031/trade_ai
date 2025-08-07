@@ -1,163 +1,298 @@
-# Trade AI - Automated Trading System
+# AI-Powered Trading MLOps System
 
-AI 기반 자동매매 시스템으로 기술적 분석, 포트폴리오 최적화, 펀더멘탈 분석을 통합한 종합 트레이딩 솔루션입니다.
+IBKR(Interactive Brokers) 연동 AI 자동매매 시스템의 학습 및 실험 플랫폼
 
-## 주요 기능
+## 📋 시스템 개요
 
-### 1. Tech Module (기술적 분석)
-- **PatchTST** 기반 시계열 예측 모델
-- 다양한 기술 지표 자동 계산
-- 실시간 예측 지원
-- 다단계 미래 예측
+이 프로젝트는 **실제 매매가 아닌 모델 학습 및 실험**에 중점을 둔 완전한 MLOps 파이프라인입니다.
 
-### 2. Port Module (포트폴리오 최적화) 
-- 강화학습 기반 자산 배분
-- 리스크 관리
-- 다중 자산 포트폴리오 구성
+### 🎯 주요 특징
 
-### 3. Fund Module (펀더멘탈 분석)
-- NLP 기반 뉴스/공시 분석
-- 재무제표 분석
-- 기업 가치 평가
+- **🤖 최신 AI 모델**: PatchTST (Patch-based Time Series Transformer) 사용
+- **📊 완전 자동화**: 데이터 수집 → 학습 → 평가 → 배포까지 자동화
+- **🐳 컨테이너화**: Docker 기반 마이크로서비스 아키텍처
+- **📈 실시간 모니터링**: Prometheus + Grafana 대시보드
+- **🔄 CI/CD 파이프라인**: Airflow 기반 워크플로우 오케스트레이션
+- **⚡ GPU 지원**: CUDA 12.1 최적화
+- **📦 모델 관리**: MLflow 기반 실험 추적 및 모델 레지스트리
 
-## 설치 방법
+## 🏗️ 시스템 아키텍처
 
-### 1. 환경 설정
-```bash
-# 가상환경 생성
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# 의존성 설치
-pip install -r requirements.txt
-
-# 개발 모드 설치
-pip install -e .
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Trading MLOps System                     │
+├─────────────────┬─────────────────┬─────────────────────────┤
+│   Data Layer    │  Compute Layer  │    Serving Layer        │
+│                 │                 │                         │
+│ • Yahoo Finance │ • Airflow DAGs  │ • TorchServe            │
+│ • PostgreSQL    │ • MLflow        │ • FastAPI Gateway       │
+│ • Redis Cache   │ • Jupyter Lab   │ • Model Registry        │
+│                 │                 │                         │
+├─────────────────┼─────────────────┼─────────────────────────┤
+│                 Infrastructure Layer                        │
+│                                                             │
+│ • Docker Compose                                            │
+│ • Prometheus + Grafana                                      │
+│ • Auto Scaling                                              │
+│ • CUDA GPU Support                                          │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### 2. TA-Lib 설치 (기술 지표용)
+## 🚀 빠른 시작
+
+### 전제 조건
+
+- Docker & Docker Compose
+- NVIDIA GPU + CUDA 12.1
+- 16GB+ RAM 권장
+- 100GB+ 디스크 공간
+
+### 1단계: 저장소 클론
 ```bash
-# Ubuntu/Debian
-sudo apt-get install ta-lib
-
-# macOS
-brew install ta-lib
-
-# Windows
-# https://www.lfd.uci.edu/~gohlke/pythonlibs/#ta-lib 에서 다운로드
+git clone <repository-url>
+cd trade
 ```
 
-## 빠른 시작
-
-### 1. Tech 모듈 학습
+### 2단계: 환경 설정
 ```bash
-# 기본 설정으로 학습
-python -m trade_tech.train --symbol AAPL --epochs 50
+# 환경 변수 설정
+cp .env.example .env
+# .env 파일을 편집하여 설정 조정
 
-# 프리셋 사용
-python -m trade_tech.train --preset daily_forecast --symbol TSLA
-
-# 설정 파일 사용
-python -m trade_tech.train --config configs/tech_config.yaml
+# GPU 드라이버 확인
+nvidia-smi
 ```
 
-### 2. 예측 실행
+### 3단계: 서비스 시작
 ```bash
-# 미래 예측
-python -m trade_tech.predict --model checkpoints/best_model.pth --symbol AAPL --n_days 30
+# 전체 스택 시작
+docker-compose up -d
 
-# 실시간 예측
-python -m trade_tech.predict --model checkpoints/best_model.pth --mode realtime
+# 개별 서비스 확인
+docker-compose ps
+
+# 로그 확인
+docker-compose logs -f
 ```
 
-## 프로젝트 구조
+### 4단계: 웹 UI 접근
+
+| 서비스 | URL | 계정 |
+|--------|-----|------|
+| Airflow | http://localhost:8080 | admin/admin |
+| MLflow | http://localhost:5000 | - |
+| Serving API | http://localhost:8000 | - |
+| Grafana | http://localhost:3000 | admin/admin |
+| Jupyter | http://localhost:8888 | token: mlops2024 |
+
+## 📁 프로젝트 구조
 
 ```
 trade/
-├── common/                 # 공통 모듈
-│   ├── base/              # 추상 클래스
-│   ├── data/              # 데이터 처리
-│   ├── training/          # 학습 도구
-│   ├── evaluation/        # 평가 도구
-│   └── utils/             # 유틸리티
-│
-├── trade_tech/            # 기술적 분석
-│   ├── models/            # PatchTST 등
-│   ├── data/              # 시계열 데이터
-│   ├── train.py           # 학습 스크립트
-│   └── predict.py         # 예측 스크립트
-│
-├── trade_fund/            # 펀더멘탈 분석 (개발중)
-├── trade_port/            # 포트폴리오 최적화 (개발중)
-│
-├── configs/               # 설정 파일
-├── notebooks/             # 실험 노트북
-├── tests/                 # 테스트
-└── scripts/               # 유틸리티 스크립트
+├── 📂 configs/                     # 설정 파일
+│   ├── data_config.yaml           # 데이터 설정
+│   └── model_config.yaml          # 모델 설정
+├── 📂 data/                        # 데이터 저장소
+│   ├── raw/                       # 원시 데이터
+│   ├── processed/                 # 전처리된 데이터
+│   └── artifacts/                 # 학습 아티팩트
+├── 📂 mlops/                       # MLOps 인프라
+│   ├── 📂 airflow/                # Airflow DAGs
+│   │   ├── dags/
+│   │   │   ├── base_ml_pipeline.py
+│   │   │   ├── data_collection_dag.py
+│   │   │   ├── training_pipeline_dag.py
+│   │   │   ├── hyperparameter_tuning_dag.py
+│   │   │   └── model_deployment_dag.py
+│   │   └── config/
+│   ├── 📂 serving/                # 모델 서빙
+│   │   ├── torchserve/           # TorchServe 핸들러
+│   │   ├── api/                  # FastAPI 게이트웨이
+│   │   └── scripts/              # 배포 스크립트
+│   ├── 📂 monitoring/            # 모니터링
+│   │   ├── prometheus/
+│   │   └── grafana/
+│   └── 📂 optimization/          # 자동 최적화
+├── 📂 pipelines/                  # ML 파이프라인
+│   ├── data_pipeline.py
+│   └── training_pipeline.py
+├── 📂 trade_tech/                 # 핵심 모델
+│   └── models/
+│       └── patch_tst.py          # PatchTST 구현
+└── 📂 tests/                      # 테스트
+    ├── test_airflow_dags.py
+    ├── test_serving_system.py
+    └── test_full_system_integration.py
 ```
 
-## 주요 설정
+## 🔄 워크플로우
 
-### Model Configuration
-- `seq_len`: 입력 시퀀스 길이 (기본: 336)
-- `pred_len`: 예측 길이 (기본: 20)
-- `patch_len`: 패치 크기 (기본: 16)
-- `n_heads`: Attention 헤드 수 (기본: 8)
-
-### Data Configuration
-- `symbol`: 종목 코드
-- `interval`: 데이터 간격 (1m, 5m, 1h, 1d 등)
-- `indicators`: 사용할 기술 지표 목록
-
-### Training Configuration
-- `epochs`: 학습 에폭 수
-- `batch_size`: 배치 크기
-- `learning_rate`: 학습률
-- `early_stopping_patience`: 조기 종료 인내심
-
-## API 사용
-
-```python
-from trade_tech.models.patch_tst import PatchTST
-from trade_tech.predict import load_predictor
-
-# 예측기 로드
-predictor = load_predictor('checkpoints/best_model.pth')
-
-# 미래 예측
-predictions = predictor.predict_future('AAPL', n_days=30)
-
-# 신뢰 구간과 함께 예측
-predictions, confidence = predictor.predict_with_confidence(data)
+### 1. 데이터 수집 파이프라인
+```
+Yahoo Finance API → 원시 데이터 → 기술적 지표 생성 → 데이터 검증 → DVC 커밋
 ```
 
-## 성능 벤치마크
+### 2. 모델 학습 파이프라인
+```
+데이터 로드 → PatchTST 학습 → MLflow 로깅 → 모델 평가 → 성능 임계값 확인
+```
 
-| 모델 | RMSE | Direction Accuracy | Sharpe Ratio |
-|------|------|-------------------|--------------|
-| PatchTST | 0.023 | 58.3% | 1.42 |
-| LSTM | 0.031 | 54.7% | 1.15 |
-| ARIMA | 0.038 | 51.2% | 0.87 |
+### 3. 자동 배포 파이프라인
+```
+성능 검증 → Staging 승급 → 테스트 → Production 배포 → 헬스체크 → 롤백(필요시)
+```
 
-## 기여 방법
+## 🧪 테스트 및 검증
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+### 전체 시스템 통합 테스트
+```bash
+python test_full_system_integration.py
+```
 
-## 라이선스
+### 개별 컴포넌트 테스트
+```bash
+# Airflow DAGs 테스트
+python test_airflow_dags.py
 
-이 프로젝트는 MIT 라이선스 하에 배포됩니다.
+# 서빙 시스템 테스트
+python test_serving_system.py
+```
 
-## 주의사항
+### 성능 벤치마크
+```bash
+# 자동 최적화 실행
+python mlops/optimization/auto_scaling.py --mode optimize
 
-- 이 시스템은 교육 및 연구 목적으로 개발되었습니다
-- 실제 투자에 사용하기 전 충분한 백테스팅을 수행하세요
-- 투자 손실에 대한 책임은 사용자에게 있습니다
+# 연속 모니터링
+python mlops/optimization/auto_scaling.py --mode scale --continuous
+```
 
-## 문의
+## 📊 모니터링 및 알림
 
-- Issue: GitHub Issues 페이지 이용
-- Email: trade-ai@example.com
+### Grafana 대시보드
+
+- **시스템 메트릭**: CPU, 메모리, GPU 사용률
+- **모델 성능**: 추론 지연시간, 처리량
+- **파이프라인 상태**: DAG 성공률, 실행 시간
+- **비즈니스 메트릭**: 예측 정확도, 모델 드리프트
+
+### 알림 설정
+
+```yaml
+# mlops/monitoring/config/alertmanager.yml
+receivers:
+- name: 'slack-notifications'
+  slack_configs:
+  - api_url: 'YOUR_SLACK_WEBHOOK'
+    title: 'MLOps Alert'
+    text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+```
+
+## 🔧 설정 및 커스터마이징
+
+### 모델 설정 변경
+```yaml
+# configs/model_config.yaml
+model:
+  type: "patch_tst"
+  seq_len: 336      # 입력 시퀀스 길이
+  pred_len: 96      # 예측 길이
+  patch_len: 16     # 패치 크기
+  d_model: 128      # 모델 차원
+  n_heads: 8        # 어텐션 헤드 수
+  n_layers: 3       # 레이어 수
+```
+
+### 자동 스케일링 설정
+```json
+{
+  "scaling_rules": [
+    {
+      "service_name": "serving-gateway",
+      "min_instances": 1,
+      "max_instances": 5,
+      "scale_up_threshold": 70.0,
+      "scale_down_threshold": 30.0,
+      "metric_type": "cpu"
+    }
+  ]
+}
+```
+
+## 🚨 문제 해결
+
+### 일반적인 문제
+
+1. **GPU 메모리 부족**
+   ```bash
+   # 배치 크기 줄이기
+   export CUDA_VISIBLE_DEVICES=0
+   # configs/model_config.yaml에서 batch_size 조정
+   ```
+
+2. **컨테이너 시작 실패**
+   ```bash
+   # 로그 확인
+   docker-compose logs [service-name]
+   
+   # 권한 문제 해결
+   sudo chown -R $USER:$USER data/
+   ```
+
+3. **Airflow DAG 오류**
+   ```bash
+   # DAG 구문 확인
+   python -m py_compile mlops/airflow/dags/[dag-file].py
+   
+   # 변수 설정
+   python mlops/airflow/setup_airflow.py
+   ```
+
+### 성능 최적화
+
+1. **추론 속도 향상**
+   - TorchServe 워커 수 증가
+   - 배치 추론 활성화
+   - 모델 양자화 적용
+
+2. **메모리 사용량 감소**
+   - 그래디언트 체크포인팅 활성화
+   - 혼합 정밀도 훈련 사용
+   - 데이터 로더 워커 수 조정
+
+## 📚 추가 리소스
+
+### 참고 문서
+- [PatchTST 논문](https://arxiv.org/abs/2211.14730)
+- [MLflow 문서](https://mlflow.org/docs/latest/)
+- [Airflow 가이드](https://airflow.apache.org/docs/)
+- [TorchServe 설명서](https://pytorch.org/serve/)
+
+### 커뮤니티
+- GitHub Issues: 버그 리포트 및 기능 요청
+- Discussions: 일반적인 질문 및 토론
+
+## 📄 라이센스
+
+MIT License - 자세한 내용은 [LICENSE](LICENSE) 파일을 참조하세요.
+
+## 🤝 기여
+
+1. 이슈를 생성하여 버그나 개선사항을 보고
+2. Fork 후 feature 브랜치 생성
+3. 변경사항 커밋 및 테스트
+4. Pull Request 생성
+
+---
+
+## ⚠️ 주의사항
+
+- **이 시스템은 실제 거래가 아닌 학습 및 연구 목적입니다**
+- **실제 자금 투입 전 충분한 백테스팅과 검증이 필요합니다**
+- **금융 투자에는 항상 위험이 따르므로 신중한 판단이 필요합니다**
+
+---
+
+<div align="center">
+Made with ❤️ for ML Engineers and Traders
+</div>
