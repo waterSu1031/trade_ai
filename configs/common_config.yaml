@@ -1,0 +1,57 @@
+# Common configuration for all modules
+
+# Common settings
+common:
+  # Logging
+  log_level: INFO
+  log_dir: ./logs
+  
+  # Data
+  cache_enabled: true
+  cache_dir: ./cache
+  
+  # Device
+  device: auto  # auto, cpu, cuda, cuda:0, etc.
+  
+  # Random seed
+  seed: 42
+  
+  # Monitoring
+  enable_monitoring: true
+  monitoring_interval: 1.0
+  
+# Data paths
+data:
+  root_dir: ./data
+  raw_dir: ./data/raw
+  processed_dir: ./data/processed
+  
+# Model paths  
+models:
+  checkpoint_dir: ./checkpoints
+  export_dir: ./models
+  
+# Experiment tracking
+experiment:
+  tracking_backend: local  # local, mlflow, wandb
+  experiments_dir: ./experiments
+  
+# API settings
+api:
+  host: localhost
+  port: 8000
+  reload: true
+  
+# Database
+database:
+  redis:
+    host: localhost
+    port: 6379
+    db: 0
+  
+# Notification
+notification:
+  enabled: false
+  channels:
+    - email
+    - slack

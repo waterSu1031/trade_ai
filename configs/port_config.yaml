@@ -1,0 +1,149 @@
+# Port module configuration (Portfolio Optimization)
+
+model:
+  model_type: portfolio_rl
+  
+  # Architecture
+  algorithm: PPO  # PPO, SAC, A2C, DDPG
+  
+  # State space (observations)
+  state_features:
+    - returns
+    - volatility
+    - correlation_matrix
+    - sharpe_ratio
+    - market_indicators
+    - portfolio_weights
+    
+  # Action space
+  action_type: continuous  # Portfolio weights
+  num_assets: 10  # Maximum number of assets
+  
+  # Neural network
+  policy_network:
+    hidden_layers: [256, 128, 64]
+    activation: relu
+    
+  value_network:
+    hidden_layers: [256, 128, 64]
+    activation: relu
+    
+  # RL specific
+  gamma: 0.99  # Discount factor
+  gae_lambda: 0.95  # GAE parameter
+  clip_range: 0.2  # PPO clip range
+  entropy_coef: 0.01  # Entropy regularization
+
+data:
+  # Universe of assets
+  asset_universe:
+    - stocks: ['SPY', 'QQQ', 'IWM', 'EFA', 'EEM']
+    - bonds: ['TLT', 'IEF', 'HYG', 'EMB']
+    - commodities: ['GLD', 'SLV', 'USO']
+    - sectors: ['XLF', 'XLK', 'XLE', 'XLV', 'XLI']
+    
+  # Data parameters
+  lookback_period: 252  # 1 year of daily data
+  rebalance_frequency: monthly  # daily, weekly, monthly
+  
+  # Risk constraints
+  constraints:
+    max_position_size: 0.25  # 25% max per asset
+    min_position_size: 0.0   # Allow 0 (no short)
+    max_turnover: 0.5        # 50% monthly turnover limit
+    target_volatility: 0.15  # 15% annual volatility
+    
+  # Market regimes
+  use_regime_detection: true
+  regime_indicators:
+    - VIX level
+    - yield_curve_slope
+    - credit_spreads
+    - market_momentum
+    
+  # Data splits
+  train_split: 0.6
+  val_split: 0.2
+  test_split: 0.2
+
+training:
+  # RL training
+  total_timesteps: 1000000
+  n_steps: 2048  # Steps per update
+  batch_size: 64
+  n_epochs: 10  # PPO epochs
+  
+  # Learning rates
+  learning_rate: 3e-4
+  lr_schedule: linear
+  
+  # Environment
+  env_id: TradingEnv-v0
+  n_envs: 4  # Parallel environments
+  
+  # Reward function
+  reward_type: sharpe_ratio  # sharpe_ratio, returns, risk_adjusted
+  risk_free_rate: 0.02
+  
+  # Evaluation
+  eval_freq: 10000
+  n_eval_episodes: 10
+  
+  # Checkpointing
+  save_freq: 50000
+  
+  # Early stopping
+  early_stopping_patience: 20
+  target_sharpe: 1.5
+
+# Portfolio optimization settings
+portfolio:
+  # Optimization method
+  optimization_method: rl  # rl, mean_variance, risk_parity, equal_weight
+  
+  # Risk measures
+  risk_measure: volatility  # volatility, cvar, max_drawdown
+  
+  # Performance metrics
+  performance_metrics:
+    - total_return
+    - annualized_return
+    - volatility
+    - sharpe_ratio
+    - sortino_ratio
+    - max_drawdown
+    - calmar_ratio
+    
+  # Transaction costs
+  transaction_costs:
+    fixed: 0.0
+    proportional: 0.001  # 10 bps
+    
+  # Rebalancing
+  rebalance_threshold: 0.05  # 5% deviation triggers rebalance
+
+# Backtesting settings
+backtesting:
+  initial_capital: 1000000
+  start_date: '2015-01-01'
+  end_date: '2023-12-31'
+  
+  # Benchmark
+  benchmark: SPY
+  
+  # Slippage model
+  slippage_model: fixed  # fixed, linear, square_root
+  slippage_bps: 5
+  
+  # Market impact
+  market_impact_model: linear
+  impact_coefficient: 0.1
+
+# Experiment settings
+experiment:
+  name: port_rl_baseline
+  description: Portfolio optimization with reinforcement learning
+  tags:
+    - portfolio
+    - reinforcement-learning
+    - risk-management

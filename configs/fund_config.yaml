@@ -1,0 +1,147 @@
+# Fund module configuration (Fundamental Analysis)
+
+model:
+  model_type: transformer_nlp
+  
+  # Input/Output dimensions
+  input_dim: 768  # BERT embedding size
+  hidden_dim: 256
+  output_dim: 3   # Buy/Hold/Sell or sentiment scores
+  
+  # Architecture
+  num_layers: 4
+  n_heads: 8
+  d_ff: 512
+  dropout: 0.3
+  activation: gelu
+  
+  # NLP specific
+  max_sequence_length: 512
+  vocab_size: 30522  # BERT vocab size
+  use_pretrained: true
+  pretrained_model: 'bert-base-uncased'
+
+data:
+  # Data sources
+  sources:
+    - financial_statements
+    - news_articles
+    - analyst_reports
+    - sec_filings
+    
+  # Companies to analyze
+  symbols: ['AAPL', 'GOOGL', 'MSFT', 'AMZN', 'META']
+  
+  # Data collection
+  start_date: null  # null = 2 years ago
+  end_date: null    # null = today
+  
+  # Data splits
+  train_split: 0.7
+  val_split: 0.15
+  test_split: 0.15
+  
+  # Preprocessing
+  clean_text: true
+  remove_stopwords: true
+  lowercase: true
+  
+  # Financial metrics
+  fundamental_metrics:
+    - P/E ratio
+    - P/B ratio
+    - ROE
+    - ROA
+    - Debt/Equity
+    - Revenue Growth
+    - EPS Growth
+    - Free Cash Flow
+    
+  # Sentiment analysis
+  sentiment_sources:
+    - news_headlines
+    - social_media
+    - analyst_opinions
+    
+  # Feature engineering
+  use_financial_ratios: true
+  use_technical_scores: false  # From tech module
+  use_industry_comparison: true
+
+training:
+  # Basic settings
+  epochs: 50
+  batch_size: 16
+  learning_rate: 2e-5
+  
+  # Optimizer
+  optimizer: adamw
+  weight_decay: 0.01
+  warmup_steps: 1000
+  
+  # Scheduler
+  scheduler: linear_warmup
+  
+  # Training strategy
+  gradient_accumulation_steps: 4
+  max_grad_norm: 1.0
+  
+  # Validation
+  evaluation_strategy: epoch
+  save_strategy: epoch
+  
+  # Early stopping
+  early_stopping_patience: 5
+  
+  # Loss
+  loss_function: cross_entropy
+  class_weights: balanced  # Handle imbalanced data
+  
+  # Metrics
+  metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1_score
+    - confusion_matrix
+
+# Inference settings
+inference:
+  # Batch size for inference
+  batch_size: 32
+  
+  # Ensemble
+  use_ensemble: true
+  ensemble_models:
+    - nlp_sentiment
+    - financial_ratios
+    - analyst_consensus
+    
+  # Output format
+  output_format: probability  # probability, classification, score
+
+# Data collection settings
+data_collection:
+  # News sources
+  news_apis:
+    - alpha_vantage
+    - newsapi
+    - finnhub
+    
+  # Financial data
+  financial_apis:
+    - yahoo_finance
+    - alpha_vantage
+    - quandl
+    
+  # Update frequency
+  update_frequency: daily  # real-time, hourly, daily
+  
+# Experiment settings
+experiment:
+  name: fund_baseline
+  description: Fundamental analysis with NLP and financial metrics
+  tags:
+    - fundamental
+    - nlp
+    - financial-analysis
