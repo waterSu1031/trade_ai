@@ -28,6 +28,7 @@ class DataConfig:
     cache_ttl: int = 3600  # seconds
     
     def __post_init__(self):
+        """내부 헬퍼 메서드"""
         if self.features is None:
             self.features = ['Open', 'High', 'Low', 'Close', 'Volume']
 
@@ -36,6 +37,7 @@ class DataPipeline:
     """데이터 수집 및 전처리 파이프라인"""
     
     def __init__(self, config: DataConfig, redis_client: Optional[redis.Redis] = None):
+        """내부 헬퍼 메서드"""
         self.config = config
         self.logger = logging.getLogger(__name__)
         

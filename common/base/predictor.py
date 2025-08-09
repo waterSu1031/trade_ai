@@ -11,21 +11,13 @@ from datetime import datetime
 
 
 class BasePredictor(ABC):
-    """
-    모든 예측/추론 로직의 기본 추상 클래스
-    실시간 거래에서 사용할 수 있도록 설계
-    """
+    """예측 및 추론 작업을 위한 기본 추상 클래스"""
     
     def __init__(self, 
                  model: nn.Module,
                  config: Optional[Dict[str, Any]] = None,
                  model_path: Optional[Path] = None):
-        """
-        Args:
-            model: 예측에 사용할 모델
-            config: 예측 설정
-            model_path: 사전 학습된 모델 경로
-        """
+        """모델과 설정을 받아 예측기를 초기화"""
         self.model = model
         self.config = config or {}
         self.device = torch.device(self.config.get('device', 'cuda' if torch.cuda.is_available() else 'cpu'))
@@ -47,7 +39,7 @@ class BasePredictor(ABC):
         
     @abstractmethod
     def preprocess(self, data: Union[np.ndarray, pd.DataFrame, Dict]) -> torch.Tensor:
-        """입력 데이터 전처리"""
+        """입력 데이터를 모델 입력 형식으로 전처리"""
         pass
     
     @abstractmethod

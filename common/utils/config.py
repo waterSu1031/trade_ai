@@ -11,6 +11,7 @@ class ConfigManager:
     """설정 관리 클래스"""
     
     def __init__(self, config_path: Optional[Union[str, Path]] = None):
+        """내부 헬퍼 메서드"""
         self.config = {}
         if config_path:
             self.load(config_path)
@@ -128,10 +129,12 @@ class ModelConfig:
     activation: str = 'relu'
     
     def to_dict(self) -> Dict[str, Any]:
+        """to_dict 함수"""
         return asdict(self)
         
     @classmethod
     def from_dict(cls, config: Dict[str, Any]) -> 'ModelConfig':
+        """from_dict 함수"""
         return cls(**config)
 
 
@@ -148,15 +151,18 @@ class TrainingConfig:
     device: str = 'auto'
     
     def __post_init__(self):
+        """내부 헬퍼 메서드"""
         if self.device == 'auto':
             import torch
             self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
             
     def to_dict(self) -> Dict[str, Any]:
+        """to_dict 함수"""
         return asdict(self)
         
     @classmethod
     def from_dict(cls, config: Dict[str, Any]) -> 'TrainingConfig':
+        """from_dict 함수"""
         return cls(**config)
 
 
@@ -174,16 +180,19 @@ class DataConfig:
     cache_enabled: bool = True
     
     def __post_init__(self):
+        """내부 헬퍼 메서드"""
         # 비율 검증
         total = self.train_split + self.val_split + self.test_split
         if abs(total - 1.0) > 1e-6:
             raise ValueError(f"Train/val/test splits must sum to 1.0, got {total}")
             
     def to_dict(self) -> Dict[str, Any]:
+        """to_dict 함수"""
         return asdict(self)
         
     @classmethod
     def from_dict(cls, config: Dict[str, Any]) -> 'DataConfig':
+        """from_dict 함수"""
         return cls(**config)
 
 

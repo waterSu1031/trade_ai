@@ -251,6 +251,7 @@ class MetricsTracker:
     """메트릭 추적 및 관리"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         self.history = []
         self.best_metrics = {}
         

@@ -10,22 +10,14 @@ import numpy as np
 
 
 class BaseTrainer(ABC):
-    """
-    모든 학습 로직의 기본 추상 클래스
-    """
+    """모든 학습 로직의 기본 추상 클래스"""
     
     def __init__(self, 
                  model: nn.Module,
                  train_loader: DataLoader,
                  val_loader: Optional[DataLoader] = None,
                  config: Optional[Dict[str, Any]] = None):
-        """
-        Args:
-            model: 학습할 모델
-            train_loader: 학습 데이터 로더
-            val_loader: 검증 데이터 로더
-            config: 학습 설정
-        """
+        """모델과 데이터 로더를 받아 학습 환경을 초기화"""
         self.model = model
         self.train_loader = train_loader
         self.val_loader = val_loader
@@ -60,16 +52,16 @@ class BaseTrainer(ABC):
         
     @abstractmethod
     def train_epoch(self) -> Dict[str, float]:
-        """한 에폭 학습"""
+        """한 에폭 동안 학습을 수행하고 메트릭을 반환"""
         pass
     
     @abstractmethod
     def validate(self) -> Dict[str, float]:
-        """검증 수행"""
+        """검증 데이터로 모델을 평가하고 메트릭을 반환"""
         pass
     
     def train(self, callbacks: Optional[List[Callable]] = None) -> Dict[str, Any]:
-        """전체 학습 루프"""
+        """전체 학습 루프를 실행하고 학습 기록을 반환"""
         callbacks = callbacks or []
         
         for epoch in range(self.epochs):
@@ -107,7 +99,7 @@ class BaseTrainer(ABC):
         return self.history
     
     def _create_optimizer(self) -> torch.optim.Optimizer:
-        """옵티마이저 생성"""
+        """설정에 따라 적절한 옵티마이저를 생성"""
         optimizer_name = self.config.get('optimizer', 'adam').lower()
         
         if optimizer_name == 'adam':
@@ -122,7 +114,7 @@ class BaseTrainer(ABC):
             raise ValueError(f"Unknown optimizer: {optimizer_name}")
     
     def _create_scheduler(self) -> Optional[torch.optim.lr_scheduler._LRScheduler]:
-        """학습률 스케줄러 생성"""
+        """설정에 따라 학습률 스케줄러를 생성"""
         scheduler_name = self.config.get('scheduler', None)
         if not scheduler_name:
             return None
@@ -145,7 +137,7 @@ class BaseTrainer(ABC):
             return None
     
     def _check_early_stopping(self, val_loss: float) -> bool:
-        """조기 종료 체크"""
+        """검증 손실을 기반으로 조기 종료 여부를 판단"""
         if val_loss < self.best_val_loss:
             self.patience_counter = 0
             return False
@@ -154,7 +146,7 @@ class BaseTrainer(ABC):
             return self.patience_counter >= self.early_stopping_patience
     
     def save_checkpoint(self, epoch: int, is_best: bool = False):
-        """체크포인트 저장"""
+        """모델과 학습 상태를 체크포인트로 저장"""
         checkpoint = {
             'epoch': epoch,
             'model_state_dict': self.model.state_dict(),
@@ -172,7 +164,7 @@ class BaseTrainer(ABC):
         torch.save(checkpoint, path)
     
     def load_checkpoint(self, path: Path):
-        """체크포인트 로드"""
+        """저장된 체크포인트에서 모델과 학습 상태를 복원"""
         checkpoint = torch.load(path, map_location=self.device)
         
         self.model.load_state_dict(checkpoint['model_state_dict'])

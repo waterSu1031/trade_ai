@@ -10,9 +10,10 @@ from ...common.utils.registry import register_model
 
 
 class PositionalEncoding(nn.Module):
-    """위치 인코딩"""
+    """트랜스포머를 위한 위치 인코딩 클래스"""
     
     def __init__(self, d_model: int, max_len: int = 5000):
+        """차원과 최대 길이로 위치 인코딩을 초기화"""
         super().__init__()
         
         pe = torch.zeros(max_len, d_model)
@@ -27,15 +28,12 @@ class PositionalEncoding(nn.Module):
         self.register_buffer('pe', pe.unsqueeze(0).transpose(0, 1))
         
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """
-        Args:
-            x: [seq_len, batch_size, d_model]
-        """
+        """입력 텐서에 위치 인코딩을 더해 반환"""
         return x + self.pe[:x.size(0), :]
 
 
 class PatchEmbedding(nn.Module):
-    """시계열을 패치로 나누고 임베딩"""
+    """시계열을 패치로 분할하고 임베딩하는 클래스"""
     
     def __init__(self, 
                  patch_len: int,
@@ -43,6 +41,7 @@ class PatchEmbedding(nn.Module):
                  in_channels: int,
                  embed_dim: int,
                  norm_layer: Optional[nn.Module] = None):
+        """패치 분할 및 임베딩 파라미터를 초기화"""
         super().__init__()
         self.patch_len = patch_len
         self.stride = stride
@@ -53,12 +52,7 @@ class PatchEmbedding(nn.Module):
         self.norm = norm_layer(embed_dim) if norm_layer else nn.Identity()
         
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """
-        Args:
-            x: [batch_size, seq_len, in_channels]
-        Returns:
-            [batch_size, num_patches, embed_dim]
-        """
+        """시계열을 패치로 나누고 임베딩을 적용"""
         B, L, C = x.shape
         
         # 패치로 나누기
@@ -95,8 +89,7 @@ class PatchEmbedding(nn.Module):
                },
                description='PatchTST: Patch-based Time Series Transformer')
 class PatchTST(BaseModel):
-    """
-    PatchTST: 시계열을 패치로 나누어 처리하는 Transformer 모델
+    """패치 기반 시계열 트랜스포머 예측 모델"""
     
     Reference: 
     A Time Series is Worth 64 Words: Long-term Forecasting with Transformers

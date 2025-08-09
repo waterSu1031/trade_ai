@@ -24,11 +24,13 @@ class MovingAverage(TechnicalIndicator):
     """이동평균"""
     
     def __init__(self, period: int, ma_type: str = 'SMA'):
+        """내부 헬퍼 메서드"""
         self.period = period
         self.ma_type = ma_type.upper()
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return f"{self.ma_type}_{self.period}"
         
     def calculate(self, data: pd.DataFrame) -> pd.Series:
@@ -52,10 +54,12 @@ class RSI(TechnicalIndicator):
     """Relative Strength Index"""
     
     def __init__(self, period: int = 14):
+        """내부 헬퍼 메서드"""
         self.period = period
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return f"RSI_{self.period}"
         
     def calculate(self, data: pd.DataFrame) -> pd.Series:
@@ -69,12 +73,14 @@ class MACD(TechnicalIndicator):
     """Moving Average Convergence Divergence"""
     
     def __init__(self, fast_period: int = 12, slow_period: int = 26, signal_period: int = 9):
+        """내부 헬퍼 메서드"""
         self.fast_period = fast_period
         self.slow_period = slow_period
         self.signal_period = signal_period
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return "MACD"
         
     def calculate(self, data: pd.DataFrame) -> pd.DataFrame:
@@ -99,11 +105,13 @@ class BollingerBands(TechnicalIndicator):
     """볼린저 밴드"""
     
     def __init__(self, period: int = 20, num_std: float = 2.0):
+        """내부 헬퍼 메서드"""
         self.period = period
         self.num_std = num_std
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return "BB"
         
     def calculate(self, data: pd.DataFrame) -> pd.DataFrame:
@@ -129,10 +137,12 @@ class ATR(TechnicalIndicator):
     """Average True Range"""
     
     def __init__(self, period: int = 14):
+        """내부 헬퍼 메서드"""
         self.period = period
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return f"ATR_{self.period}"
         
     def calculate(self, data: pd.DataFrame) -> pd.Series:
@@ -149,12 +159,14 @@ class Stochastic(TechnicalIndicator):
     """Stochastic Oscillator"""
     
     def __init__(self, fastk_period: int = 14, slowk_period: int = 3, slowd_period: int = 3):
+        """내부 헬퍼 메서드"""
         self.fastk_period = fastk_period
         self.slowk_period = slowk_period
         self.slowd_period = slowd_period
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return "STOCH"
         
     def calculate(self, data: pd.DataFrame) -> pd.DataFrame:
@@ -181,6 +193,7 @@ class OBV(TechnicalIndicator):
     
     @property
     def name(self) -> str:
+        """name 함수"""
         return "OBV"
         
     def calculate(self, data: pd.DataFrame) -> pd.Series:
@@ -196,10 +209,12 @@ class ADX(TechnicalIndicator):
     """Average Directional Index"""
     
     def __init__(self, period: int = 14):
+        """내부 헬퍼 메서드"""
         self.period = period
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return f"ADX_{self.period}"
         
     def calculate(self, data: pd.DataFrame) -> pd.Series:
@@ -216,11 +231,13 @@ class CustomIndicator(TechnicalIndicator):
     """사용자 정의 지표"""
     
     def __init__(self, name: str, func: callable):
+        """내부 헬퍼 메서드"""
         self._name = name
         self.func = func
         
     @property
     def name(self) -> str:
+        """name 함수"""
         return self._name
         
     def calculate(self, data: pd.DataFrame) -> Union[pd.Series, pd.DataFrame]:
@@ -232,6 +249,7 @@ class IndicatorCalculator:
     """여러 기술 지표를 계산하는 클래스"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         self.indicators = {}
         self._setup_default_indicators()
         

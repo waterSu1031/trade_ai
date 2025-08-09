@@ -15,6 +15,7 @@ class PerformanceMonitor:
     """성능 모니터링 클래스"""
     
     def __init__(self, window_size: int = 100):
+        """내부 헬퍼 메서드"""
         self.window_size = window_size
         self.metrics = {}
         self.start_time = time.time()
@@ -76,6 +77,7 @@ class ResourceMonitor:
     """시스템 리소스 모니터링"""
     
     def __init__(self, interval: float = 1.0):
+        """내부 헬퍼 메서드"""
         self.interval = interval
         self.monitoring = False
         self.history = {
@@ -194,6 +196,7 @@ class TrainingMonitor:
     """학습 과정 모니터링"""
     
     def __init__(self, log_dir: Optional[Union[str, Path]] = None):
+        """내부 헬퍼 메서드"""
         self.log_dir = Path(log_dir) if log_dir else Path('./monitoring')
         self.log_dir.mkdir(parents=True, exist_ok=True)
         

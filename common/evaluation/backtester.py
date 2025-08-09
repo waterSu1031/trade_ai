@@ -24,10 +24,12 @@ class Trade:
     
     @property
     def is_open(self) -> bool:
+        """조건을 확인하고 불린 값을 반환"""
         return self.exit_time is None
     
     @property
     def pnl(self) -> float:
+        """pnl 함수"""
         if self.is_open:
             return 0.0
         
@@ -38,6 +40,7 @@ class Trade:
     
     @property
     def return_pct(self) -> float:
+        """return_pct 함수"""
         if self.is_open:
             return 0.0
             
@@ -51,6 +54,7 @@ class BacktestEngine(ABC):
     """백테스팅 엔진 추상 클래스"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  initial_capital: float = 100000,
                  commission: float = 0.001,
                  slippage: float = 0.0001):
@@ -308,6 +312,7 @@ class VectorizedBacktester:
     """벡터화된 백테스터 (빠른 실행)"""
     
     def __init__(self, data: pd.DataFrame):
+        """내부 헬퍼 메서드"""
         self.data = data
         self.results = None
         
@@ -385,6 +390,7 @@ class WalkForwardAnalysis:
     """Walk-Forward 분석"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  backtester: BacktestEngine,
                  optimization_func: Callable,
                  in_sample_periods: int,

@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "total_tests": 9,
+    "api_tests": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "errors": 5,
+      "success_rate": "0.0%"
+    },
+    "service_connectivity": {
+      "total": 4,
+      "connected": 1,
+      "failed": 3,
+      "success_rate": "25.0%"
+    }
+  },
+  "api_results": [
+    {
+      "name": "Health Check",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /health (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855ecd70>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    },
+    {
+      "name": "Models List",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /models (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855ed490>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    },
+    {
+      "name": "Metrics",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /metrics (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855edbb0>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    },
+    {
+      "name": "Prediction (Expected to Fail - No Models)",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /predict (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855ee300>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    },
+    {
+      "name": "Load Model (Expected to Fail - No Models in Registry)",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /models/load?model_name=TestModel&version=latest (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855ed6d0>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    }
+  ],
+  "service_results": [
+    {
+      "name": "FastAPI Model Serving",
+      "status": "ERROR",
+      "error": "HTTPConnectionPool(host='localhost', port=8090): Max retries exceeded with url: /health (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x77a5855ed400>: Failed to establish a new connection: [Errno 111] Connection refused'))"
+    },
+    {
+      "name": "MLflow",
+      "status": "CONNECTED"
+    },
+    {
+      "name": "Redis",
+      "status": "ERROR",
+      "error": "No module named 'redis'"
+    },
+    {
+      "name": "PostgreSQL",
+      "status": "ERROR",
+      "error": "No module named 'psycopg2'"
+    }
+  ],
+  "timestamp": "2025-08-09 16:57:05"
+}

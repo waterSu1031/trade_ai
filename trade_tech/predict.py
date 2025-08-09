@@ -20,6 +20,7 @@ class TechPredictor(BasePredictor):
     """Tech 모듈 예측기"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  model: torch.nn.Module,
                  config: Optional[Dict[str, Any]] = None,
                  model_path: Optional[Path] = None):

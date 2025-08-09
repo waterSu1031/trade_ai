@@ -123,6 +123,7 @@ class StructuredLogger(Logger):
     """구조화된 로그 (JSON 형식)"""
     
     def __init__(self, *args, **kwargs):
+        """내부 헬퍼 메서드"""
         super().__init__(*args, **kwargs)
         self.metadata = {}
         
@@ -162,18 +163,23 @@ class StructuredLogger(Logger):
             getattr(self.logger, level.lower())(json.dumps(log_entry))
             
     def debug(self, message: str, **data):
+        """debug 함수"""
         self._log_structured('DEBUG', message, **data)
         
     def info(self, message: str, **data):
+        """info 함수"""
         self._log_structured('INFO', message, **data)
         
     def warning(self, message: str, **data):
+        """warning 함수"""
         self._log_structured('WARNING', message, **data)
         
     def error(self, message: str, **data):
+        """error 함수"""
         self._log_structured('ERROR', message, **data)
         
     def critical(self, message: str, **data):
+        """critical 함수"""
         self._log_structured('CRITICAL', message, **data)
 
 
@@ -181,6 +187,7 @@ class ExperimentLogger:
     """실험 로거 (ML 실험 추적)"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  experiment_name: str,
                  log_dir: Optional[Union[str, Path]] = None):
         self.experiment_name = experiment_name

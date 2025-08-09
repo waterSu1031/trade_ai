@@ -27,6 +27,7 @@ class TechTrainer(BaseTrainer):
     """Tech 모듈 전용 트레이너"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  model: nn.Module,
                  train_loader: DataLoader,
                  val_loader: Optional[DataLoader] = None,

@@ -64,26 +64,54 @@ nvidia-smi
 ```
 
 ### 3단계: 서비스 시작
-```bash
-# 전체 스택 시작
-docker-compose up -d
 
-# 개별 서비스 확인
-docker-compose ps
+**개발 환경 (권장):**
+```bash
+# 개발 환경 시작 (DDflow, PostgreSQL, Redis만)
+./start-all.sh dev
+# 또는
+make up-dev
+
+# 서비스 확인
+docker-compose -f docker-compose.dev.yml ps
 
 # 로그 확인
-docker-compose logs -f
+docker-compose -f docker-compose.dev.yml logs -f
+```
+
+**운영 환경 (전체 스택):**
+```bash
+# 운영 환경 시작 (모든 서비스)
+./start-all.sh prd
+# 또는
+make up-prd
+
+# 서비스 확인
+docker-compose -f docker-compose.prd.yml ps
+
+# 로그 확인
+docker-compose -f docker-compose.prd.yml logs -f
 ```
 
 ### 4단계: 웹 UI 접근
 
+**개발 환경 (dev):**
 | 서비스 | URL | 계정 |
 |--------|-----|------|
-| Airflow | http://localhost:8080 | admin/admin |
-| MLflow | http://localhost:5000 | - |
-| Serving API | http://localhost:8000 | - |
-| Grafana | http://localhost:3000 | admin/admin |
-| Jupyter | http://localhost:8888 | token: mlops2024 |
+| DDflow | http://localhost:25000 | - |
+| PostgreSQL | localhost:25432 | ddops/ddops2024 |
+| Redis | localhost:26379 | - |
+
+**운영 환경 (prd):**
+| 서비스 | URL | 계정 |
+|--------|-----|------|
+| DDflow | http://localhost:25000 | - |
+| Airflow | http://localhost:28080 | ddadmin/ddadmin2024 |
+| Jupyter | http://localhost:28888 | token: ddtrading2024 |
+| Model Serving | http://localhost:28090 | - |
+| API Gateway | http://localhost:28000 | - |
+| PostgreSQL | localhost:25432 | ddops/ddops2024 |
+| Redis | localhost:26379 | - |
 
 ## 📁 프로젝트 구조
 

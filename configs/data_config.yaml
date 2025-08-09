@@ -1,0 +1,50 @@
+# Data Configuration
+# Integrated with common_config.yaml
+
+data:
+  # Data sources
+  sources:
+    yahoo_finance:
+      enabled: true
+      symbols: ["AAPL", "GOOGL", "MSFT", "AMZN", "META"]
+      interval: "1d"
+      period: "1y"
+    
+  # Data processing
+  processing:
+    # Technical indicators
+    indicators:
+      - SMA_20
+      - SMA_50
+      - RSI_14
+      - MACD
+      - BB_20
+      - ATR_14
+      - Volume
+    
+    # Feature engineering
+    features:
+      price_features: true
+      volume_features: true
+      technical_features: true
+      lag_features: true
+      rolling_features: true
+    
+    # Data validation
+    validation:
+      check_missing: true
+      check_outliers: true
+      remove_duplicates: true
+    
+  # Train/Test split
+  split:
+    train_ratio: 0.7
+    val_ratio: 0.15
+    test_ratio: 0.15
+    method: "time_series"  # time_series or random
+    
+  # Data storage
+  storage:
+    format: "parquet"
+    compression: "snappy"
+    partitioning: "year_month"

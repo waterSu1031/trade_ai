@@ -1,0 +1,221 @@
+# =====================================================
+# DD Trading System - Jupyter Development Environment
+# Version: 1.0
+# Description: JupyterLab with PatchTST development tools
+# Includes PyTorch, financial data libraries, and DD Trading utilities
+# =====================================================
+
+# Use official Jupyter base notebook with Python 3.10
+FROM jupyter/base-notebook:python-3.10 as base
+
+# Set build arguments for flexibility
+ARG PYTORCH_VERSION=2.1.0
+ARG CUDA_VERSION=cpu
+ARG JUPYTER_VERSION=4.0.9
+
+# Switch to root for system packages
+USER root
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    JUPYTER_ENABLE_LAB=yes \
+    JUPYTER_TOKEN="ddtrading2024" \
+    GRANT_SUDO=yes
+
+# Install system dependencies and development tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Development tools
+    python3-dev \
+    gcc \
+    g++ \
+    make \
+    build-essential \
+    # Version control and editors
+    git \
+    vim \
+    nano \
+    tree \
+    # Network and database tools
+    curl \
+    wget \
+    netcat-traditional \
+    postgresql-client \
+    redis-tools \
+    # System monitoring
+    htop \
+    procps \
+    lsof \
+    # File processing
+    jq \
+    unzip \
+    zip \
+    # Graphics and visualization support
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    # Font support for plots
+    fonts-dejavu \
+    fontconfig \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Create additional directories for DD Trading
+RUN mkdir -p /home/jovyan/work/notebooks \
+    /home/jovyan/work/data \
+    /home/jovyan/work/models \
+    /home/jovyan/work/experiments \
+    /home/jovyan/work/scripts \
+    /home/jovyan/work/configs \
+    && chown -R $NB_UID:$NB_GID /home/jovyan/work
+
+# Switch to jovyan user
+USER $NB_UID
+
+# Upgrade pip and install wheel
+RUN pip install --upgrade pip setuptools wheel
+
+# Install core scientific computing stack
+RUN pip install --no-cache-dir \
+    # Core scientific libraries
+    numpy==1.24.4 \
+    pandas==2.1.4 \
+    scipy==1.11.4 \
+    scikit-learn==1.3.2 \
+    # PyTorch ecosystem (CPU version for development)
+    torch==${PYTORCH_VERSION}+${CUDA_VERSION} \
+    torchvision==0.16.0+${CUDA_VERSION} \
+    --index-url https://download.pytorch.org/whl/${CUDA_VERSION}
+
+# Install JupyterLab and extensions
+RUN pip install --no-cache-dir \
+    # JupyterLab and core extensions
+    jupyterlab==${JUPYTER_VERSION} \
+    jupyterlab-git \
+    jupyterlab-lsp \
+    python-lsp-server[all] \
+    # Notebook utilities
+    ipywidgets \
+    ipykernel \
+    nbconvert \
+    nbformat \
+    # Progress bars and utilities
+    tqdm \
+    rich
+
+# Install data visualization libraries
+RUN pip install --no-cache-dir \
+    # Plotting libraries
+    matplotlib==3.8.2 \
+    seaborn==0.13.0 \
+    plotly==5.17.0 \
+    bokeh==3.3.2 \
+    # Interactive widgets
+    ipywidgets \
+    widgetsnbextension
+
+# Install financial and time series libraries
+RUN pip install --no-cache-dir \
+    # Financial data providers
+    yfinance==0.2.28 \
+    alpha-vantage==2.3.1 \
+    # Technical analysis
+    ta-lib==0.4.25 \
+    # Time series analysis
+    statsmodels==0.14.0 \
+    # Quantitative finance
+    empyrical==0.5.5
+
+# Install DD Trading specific packages
+RUN pip install --no-cache-dir \
+    # DDflow and experiment tracking
+    mlflow==2.8.0 \
+    # Database connectivity
+    psycopg2-binary==2.9.9 \
+    sqlalchemy==2.0.23 \
+    # Redis for caching
+    redis==5.0.1 \
+    # Configuration management
+    python-dotenv==1.0.0 \
+    pyyaml==6.0.1 \
+    # HTTP clients
+    requests==2.31.0 \
+    httpx==0.25.2
+
+# Install machine learning and optimization tools
+RUN pip install --no-cache-dir \
+    # Hyperparameter optimization
+    optuna==3.4.0 \
+    hyperopt==0.2.7 \
+    # Model interpretation
+    shap==0.43.0 \
+    lime==0.2.0.1 \
+    # Utilities
+    joblib==1.3.2 \
+    pickle5
+
+# Install development and testing tools
+RUN pip install --no-cache-dir \
+    # Code quality
+    black \
+    flake8 \
+    isort \
+    mypy \
+    # Testing
+    pytest \
+    pytest-asyncio \
+    # Documentation
+    sphinx \
+    # Profiling
+    memory-profiler \
+    line-profiler
+
+# Copy DD Trading utilities and examples
+COPY --chown=$NB_UID:$NB_GID ./notebooks/ /home/jovyan/work/notebooks/
+COPY --chown=$NB_UID:$NB_GID ./trade_tech/ /home/jovyan/work/trade_tech/
+COPY --chown=$NB_UID:$NB_GID ./common/ /home/jovyan/work/common/
+COPY --chown=$NB_UID:$NB_GID ./configs/ /home/jovyan/work/configs/
+
+# Create Jupyter configuration
+RUN mkdir -p /home/jovyan/.jupyter && \
+    echo "c.ServerApp.token = 'ddtrading2024'" > /home/jovyan/.jupyter/jupyter_server_config.py && \
+    echo "c.ServerApp.password = ''" >> /home/jovyan/.jupyter/jupyter_server_config.py && \
+    echo "c.ServerApp.allow_root = True" >> /home/jovyan/.jupyter/jupyter_server_config.py && \
+    echo "c.ServerApp.ip = '0.0.0.0'" >> /home/jovyan/.jupyter/jupyter_server_config.py && \
+    echo "c.ServerApp.port = 8888" >> /home/jovyan/.jupyter/jupyter_server_config.py && \
+    echo "c.ServerApp.open_browser = False" >> /home/jovyan/.jupyter/jupyter_server_config.py
+
+# Install JupyterLab extensions
+RUN jupyter labextension install --no-build \
+    @jupyter-widgets/jupyterlab-manager \
+    plotlywidget \
+    && jupyter lab build --dev-build=False --minimize=True
+
+# Create startup script with environment setup
+RUN echo '#!/bin/bash\n\
+echo "DD Trading Jupyter Environment Starting..."\n\
+# Set up environment variables\n\
+export DDFLOW_TRACKING_URI=${DDFLOW_TRACKING_URI:-"http://ddflow:5000"}\n\
+export DATABASE_URL=${DATABASE_URL:-"postgresql://ddops:ddops2024@postgres:5432/ddflow"}\n\
+export REDIS_URL=${REDIS_URL:-"redis://redis:6379/2"}\n\
+# Start Jupyter Lab\n\
+jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token="ddtrading2024"' > /home/jovyan/start-dd-jupyter.sh && \
+    chmod +x /home/jovyan/start-dd-jupyter.sh
+
+# Set working directory
+WORKDIR /home/jovyan/work
+
+# Expose Jupyter port
+EXPOSE 8888
+
+# Add health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8888/lab || exit 1
+
+# Default command
+CMD ["/home/jovyan/start-dd-jupyter.sh"]

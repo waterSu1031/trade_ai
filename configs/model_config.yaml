@@ -1,0 +1,76 @@
+# Model Configuration
+# Integrated with mlflow_config.yaml
+
+model:
+  # Model architecture
+  architecture:
+    name: "PatchTST"
+    type: "time_series_transformer"
+    
+  # Model parameters
+  parameters:
+    # Input/Output dimensions
+    seq_len: 336          # Input sequence length
+    pred_len: 96          # Prediction length
+    
+    # Patch settings
+    patch_len: 16         # Length of each patch
+    stride: 8             # Stride for patch extraction
+    
+    # Model dimensions
+    d_model: 128          # Model dimension
+    n_heads: 8            # Number of attention heads
+    n_layers: 3           # Number of transformer layers
+    d_ff: 256            # Feed-forward dimension
+    
+    # Regularization
+    dropout: 0.1          # Dropout rate
+    attention_dropout: 0.1
+    
+    # Normalization
+    norm: "LayerNorm"     # LayerNorm or BatchNorm
+    
+    # Activation
+    activation: "gelu"    # relu, gelu, swish
+    
+  # Training configuration
+  training:
+    # Optimization
+    optimizer: "adam"
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    
+    # Scheduler
+    scheduler: "cosine"
+    warmup_epochs: 10
+    
+    # Training params
+    batch_size: 32
+    epochs: 100
+    early_stopping_patience: 10
+    gradient_clip_val: 1.0
+    
+    # Device
+    device: "cpu"  # Changed from cuda to cpu
+    num_workers: 4
+    pin_memory: false  # Changed from true to false for CPU
+    
+  # Loss and metrics
+  loss:
+    type: "mse"  # mse, mae, huber
+    
+  metrics:
+    - "rmse"
+    - "mae"
+    - "mape"
+    - "r2"
+    
+  # Model versioning
+  versioning:
+    auto_version: true
+    version_strategy: "timestamp"  # timestamp or semantic
+    
+  # Model export
+  export:
+    format: ["onnx", "torchscript"]
+    optimize_for_inference: true

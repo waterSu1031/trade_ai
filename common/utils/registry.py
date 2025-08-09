@@ -10,6 +10,7 @@ class Registry:
     """객체 레지스트리 (모델, 데이터셋, 전략 등)"""
     
     def __init__(self, name: str):
+        """내부 헬퍼 메서드"""
         self.name = name
         self._registry = {}
         self._metadata = {}
@@ -108,6 +109,7 @@ class ModelRegistry(Registry):
     """모델 전용 레지스트리"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         super().__init__('models')
         
     def register_model(self, 
@@ -162,6 +164,7 @@ class StrategyRegistry(Registry):
     """전략 레지스트리"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         super().__init__('strategies')
         
     def register_strategy(self,
@@ -193,6 +196,7 @@ class DatasetRegistry(Registry):
     """데이터셋 레지스트리"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         super().__init__('datasets')
         
     def register_dataset(self,
@@ -256,6 +260,7 @@ class GlobalRegistry:
 def register_model(name: str, **metadata):
     """모델 등록 데코레이터"""
     def decorator(cls):
+        """decorator 함수"""
         GlobalRegistry.get_registry('models').register_model(name, cls, **metadata)
         return cls
     return decorator
@@ -264,6 +269,7 @@ def register_model(name: str, **metadata):
 def register_strategy(name: str, **metadata):
     """전략 등록 데코레이터"""
     def decorator(func):
+        """decorator 함수"""
         GlobalRegistry.get_registry('strategies').register_strategy(name, func, **metadata)
         return func
     return decorator
@@ -272,6 +278,7 @@ def register_strategy(name: str, **metadata):
 def register_dataset(name: str, **metadata):
     """데이터셋 등록 데코레이터"""
     def decorator(cls):
+        """decorator 함수"""
         GlobalRegistry.get_registry('datasets').register_dataset(name, cls, **metadata)
         return cls
     return decorator

@@ -10,6 +10,7 @@ class DataPreprocessor:
     """데이터 전처리를 위한 범용 클래스"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """내부 헬퍼 메서드"""
         self.config = config or {}
         self.scalers = {}
         self.imputers = {}
@@ -209,6 +210,7 @@ class TimeSeriesPreprocessor(DataPreprocessor):
     """시계열 데이터 전용 전처리기"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """내부 헬퍼 메서드"""
         super().__init__(config)
         self.sequence_length = config.get('sequence_length', 60)
         self.prediction_length = config.get('prediction_length', 1)

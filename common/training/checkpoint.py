@@ -229,6 +229,7 @@ class ModelSnapshot:
     """모델 스냅샷 관리 (빠른 저장/로드)"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         self.snapshots = {}
         
     def save(self, name: str, model: nn.Module):

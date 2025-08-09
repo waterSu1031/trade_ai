@@ -87,6 +87,7 @@ class LAMB(Optimizer):
     """Layer-wise Adaptive Moments optimizer for Batch training (LAMB)"""
     
     def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8,
+        """내부 헬퍼 메서드"""
                  weight_decay=0, adam=False):
         defaults = dict(lr=lr, betas=betas, eps=eps,
                        weight_decay=weight_decay, adam=adam)
@@ -161,6 +162,7 @@ class RAdam(Optimizer):
     """Rectified Adam optimizer"""
     
     def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8,
+        """내부 헬퍼 메서드"""
                  weight_decay=0, degenerated_to_sgd=True):
         defaults = dict(lr=lr, betas=betas, eps=eps, weight_decay=weight_decay,
                        degenerated_to_sgd=degenerated_to_sgd)

@@ -8,17 +8,10 @@ from pathlib import Path
 
 
 class BaseDataset(Dataset, ABC):
-    """
-    모든 데이터셋의 기본 추상 클래스
-    시계열, 포트폴리오, 펀더멘탈 데이터 모두 이 클래스를 상속
-    """
+    """모든 데이터셋의 기본 추상 클래스"""
     
     def __init__(self, config: Dict[str, Any], mode: str = 'train'):
-        """
-        Args:
-            config: 데이터셋 설정
-            mode: 'train', 'val', 'test' 중 하나
-        """
+        """설정과 모드를 받아 데이터셋 초기화"""
         self.config = config
         self.mode = mode
         self.data_path = Path(config.get('data_path', './data'))
@@ -31,30 +24,30 @@ class BaseDataset(Dataset, ABC):
         
     @abstractmethod
     def _load_data(self):
-        """데이터를 메모리로 로드"""
+        """데이터를 메모리로 로드하는 추상 메서드"""
         pass
     
     @abstractmethod
     def _preprocess(self):
-        """데이터 전처리 (정규화, 특징 추출 등)"""
+        """데이터 전처리를 수행하는 추상 메서드"""
         pass
     
     @abstractmethod
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
-        """단일 샘플 반환"""
+        """인덱스에 해당하는 샘플을 반환"""
         pass
     
     @abstractmethod
     def __len__(self) -> int:
-        """데이터셋 크기 반환"""
+        """데이터셋의 전체 크기를 반환"""
         pass
     
     def get_feature_names(self) -> List[str]:
-        """특징 이름 목록 반환"""
+        """데이터셋의 특징 이름 목록을 반환"""
         return getattr(self, 'feature_names', [])
     
     def get_statistics(self) -> Dict[str, Any]:
-        """데이터셋 통계 정보 반환"""
+        """데이터셋의 통계 정보를 딕셔너리로 반환"""
         return {
             'size': len(self),
             'mode': self.mode,
@@ -63,22 +56,23 @@ class BaseDataset(Dataset, ABC):
         }
     
     def clear_cache(self):
-        """캐시 초기화"""
+        """메모리 캐시를 초기화"""
         if self._cache is not None:
             self._cache.clear()
 
 
 class TimeSeriesDataset(BaseDataset):
-    """시계열 데이터를 위한 기본 데이터셋"""
+    """시계열 데이터 처리를 위한 데이터셋 클래스"""
     
     def __init__(self, config: Dict[str, Any], mode: str = 'train'):
+        """시계열 관련 설정을 초기화"""
         self.sequence_length = config.get('sequence_length', 60)
         self.prediction_length = config.get('prediction_length', 1)
         self.stride = config.get('stride', 1)
         super().__init__(config, mode)
     
     def _create_sequences(self, data: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """시계열 데이터를 시퀀스로 변환"""
+        """시계열 데이터를 입력 시퀀스와 타겟으로 분할"""
         sequences = []
         targets = []
         
@@ -92,15 +86,16 @@ class TimeSeriesDataset(BaseDataset):
 
 
 class TabularDataset(BaseDataset):
-    """테이블 형태 데이터를 위한 기본 데이터셋"""
+    """테이블 형태 데이터 처리를 위한 데이터셋 클래스"""
     
     def __init__(self, config: Dict[str, Any], mode: str = 'train'):
+        """테이블 데이터 관련 설정을 초기화"""
         self.target_column = config.get('target_column', 'target')
         self.feature_columns = config.get('feature_columns', None)
         super().__init__(config, mode)
     
     def _split_features_target(self, df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Series]:
-        """특징과 타겟 분리"""
+        """데이터프레임을 특징과 타겟으로 분리"""
         if self.feature_columns is None:
             self.feature_columns = [col for col in df.columns if col != self.target_column]
         

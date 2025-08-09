@@ -1,0 +1,169 @@
+# =====================================================
+# DD Trading System - API Gateway Dockerfile
+# Version: 1.0
+# Description: Unified API gateway for DD Trading services
+# Routes requests to DDflow, Model Serving, and Airflow
+# =====================================================
+
+FROM python:3.10-slim as base
+
+# Set build arguments
+ARG FASTAPI_VERSION=0.104.1
+ARG UVICORN_VERSION=0.24.0
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    # Gateway specific
+    GATEWAY_ENV=production \
+    MAX_CONNECTIONS=100 \
+    TIMEOUT_SECONDS=30
+
+# Create non-root user for security
+RUN groupadd --gid 1001 gateway && \
+    useradd --uid 1001 --gid gateway --shell /bin/bash --create-home gateway
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Essential networking tools
+    curl \
+    wget \
+    netcat-traditional \
+    # Development tools
+    git \
+    # Build tools
+    gcc \
+    g++ \
+    make \
+    build-essential \
+    # System monitoring
+    procps \
+    lsof \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements file first (layer caching optimization)
+COPY docker/requirements-gateway.txt /app/
+
+# Install Python dependencies
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements-gateway.txt
+
+# Install core gateway dependencies
+RUN pip install --no-cache-dir \
+    # FastAPI and ASGI server
+    fastapi==${FASTAPI_VERSION} \
+    uvicorn[standard]==${UVICORN_VERSION} \
+    # HTTP client for service communication
+    httpx==0.25.2 \
+    aiohttp==3.9.1 \
+    # Request handling
+    python-multipart==0.0.6 \
+    # Authentication and security
+    python-jose[cryptography]==3.3.0 \
+    passlib[bcrypt]==1.7.4 \
+    # Configuration and validation
+    pydantic==2.5.0 \
+    pydantic-settings==2.1.0 \
+    python-dotenv==1.0.0 \
+    # Caching
+    redis==5.0.1 \
+    # Monitoring
+    prometheus-client==0.19.0 \
+    # Utilities
+    ujson==5.8.0 \
+    python-dateutil==2.8.2 \
+    # Logging
+    structlog==23.2.0
+
+# Create necessary directories
+RUN mkdir -p /app/logs \
+    /app/cache \
+    /app/temp \
+    /app/static \
+    && chown -R gateway:gateway /app
+
+# Copy application files
+COPY --chown=gateway:gateway api/ /app/api/
+COPY --chown=gateway:gateway gateway/ /app/gateway/
+COPY --chown=gateway:gateway config/ /app/config/
+COPY --chown=gateway:gateway ../../common/ /app/common/
+COPY --chown=gateway:gateway ../../configs/ /app/configs/
+
+# Create comprehensive health check script
+RUN echo '#!/bin/bash\n\
+set -e\n\
+echo "API Gateway Health Check Starting..."\n\
+# Check FastAPI gateway\n\
+curl -f http://localhost:8000/health || exit 1\n\
+# Check service connectivity\n\
+curl -f http://localhost:8000/services/status || exit 1\n\
+echo "API Gateway Health Check Passed"' > /app/health_check.sh && \
+    chmod +x /app/health_check.sh && \
+    chown gateway:gateway /app/health_check.sh
+
+# Create startup script with service discovery
+RUN echo '#!/bin/bash\n\
+echo "Starting DD Trading API Gateway..."\n\
+# Wait for core services\n\
+echo "Waiting for DDflow, Model Serving, and Redis..."\n\
+while ! nc -z ${DDFLOW_HOST:-ddflow} ${DDFLOW_PORT:-5000}; do echo "Waiting for DDflow..."; sleep 2; done\n\
+while ! nc -z ${MODEL_SERVING_HOST:-model-serving} ${MODEL_SERVING_PORT:-8000}; do echo "Waiting for Model Serving..."; sleep 2; done\n\
+while ! nc -z ${REDIS_HOST:-redis} ${REDIS_PORT:-6379}; do echo "Waiting for Redis..."; sleep 2; done\n\
+\n\
+echo "All services ready, starting API Gateway..."\n\
+exec uvicorn gateway.main:app \\\
+    --host 0.0.0.0 \\\
+    --port 8000 \\\
+    --workers 2 \\\
+    --loop uvloop \\\
+    --http httptools \\\
+    --access-log \\\
+    --log-config /app/configs/logging.yaml' > /app/start-gateway.sh && \
+    chmod +x /app/start-gateway.sh && \
+    chown gateway:gateway /app/start-gateway.sh
+
+# Create basic logging configuration
+RUN echo 'version: 1\n\
+disable_existing_loggers: false\n\
+formatters:\n\
+  default:\n\
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"\n\
+handlers:\n\
+  default:\n\
+    formatter: default\n\
+    class: logging.StreamHandler\n\
+    stream: ext://sys.stdout\n\
+root:\n\
+  level: INFO\n\
+  handlers: [default]' > /app/configs/logging.yaml && \
+    chown gateway:gateway /app/configs/logging.yaml
+
+# Switch to non-root user
+USER gateway
+
+# Expose API Gateway port
+EXPOSE 8000
+
+# Add comprehensive health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD /app/health_check.sh
+
+# Set default environment variables
+ENV PYTHONPATH="/app" \
+    DDFLOW_URL="http://ddflow:5000" \
+    MODEL_SERVING_URL="http://model-serving:8000" \
+    AIRFLOW_URL="http://airflow-webserver:8080" \
+    REDIS_URL="redis://redis:6379/0" \
+    LOG_LEVEL="INFO" \
+    ENABLE_CORS="true" \
+    MAX_REQUEST_SIZE="10485760"
+
+# Default command
+CMD ["/app/start-gateway.sh"]

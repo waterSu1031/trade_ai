@@ -1,0 +1,151 @@
+# =====================================================
+# DD Trading System - PatchTST Model Serving API
+# Version: 1.0
+# Description: FastAPI-based model serving for PatchTST predictions
+# High-performance inference with Redis caching and batch processing
+# =====================================================
+
+FROM python:3.10-slim as base
+
+# Set build arguments
+ARG PYTORCH_VERSION=2.1.0
+ARG CUDA_VERSION=cpu
+ARG FASTAPI_VERSION=0.104.1
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    # FastAPI specific
+    FASTAPI_ENV=production \
+    # Model serving specific
+    MODEL_CACHE_SIZE=512 \
+    BATCH_SIZE=8 \
+    MAX_BATCH_DELAY=100
+
+# Create non-root user for security
+RUN groupadd --gid 1001 modelserving && \
+    useradd --uid 1001 --gid modelserving --shell /bin/bash --create-home modelserving
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Essential tools
+    curl \
+    wget \
+    netcat-traditional \
+    # Database client
+    postgresql-client \
+    # Build tools (needed for some packages)
+    gcc \
+    g++ \
+    make \
+    build-essential \
+    # Graphics support (for potential visualization)
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements file first (layer caching optimization)
+COPY docker/requirements-serving.txt /app/
+
+# Install Python dependencies
+RUN pip install --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements-serving.txt
+
+# Install core serving dependencies
+RUN pip install --no-cache-dir \
+    # FastAPI and ASGI server
+    fastapi==${FASTAPI_VERSION} \
+    uvicorn[standard]==0.24.0 \
+    # DDflow integration
+    mlflow==2.8.0 \
+    # PyTorch CPU for inference
+    torch==${PYTORCH_VERSION}+${CUDA_VERSION} \
+    torchvision==0.16.0+${CUDA_VERSION} \
+    --index-url https://download.pytorch.org/whl/${CUDA_VERSION} \
+    # Data processing
+    pandas==2.1.4 \
+    numpy==1.24.4 \
+    scikit-learn==1.3.2 \
+    # Redis for caching
+    redis==5.0.1 \
+    # Database connectivity
+    psycopg2-binary==2.9.9 \
+    sqlalchemy==2.0.23 \
+    # Configuration
+    python-dotenv==1.0.0 \
+    pydantic==2.5.0 \
+    # Monitoring
+    prometheus-client==0.19.0 \
+    # Utilities
+    httpx==0.25.2 \
+    ujson==5.8.0
+
+# Create necessary directories
+RUN mkdir -p /app/models \
+    /app/data \
+    /app/logs \
+    /app/cache \
+    /app/temp \
+    && chown -R modelserving:modelserving /app
+
+# Copy application files
+COPY --chown=modelserving:modelserving model_serving/ /app/model_serving/
+COPY --chown=modelserving:modelserving api/ /app/api/
+COPY --chown=modelserving:modelserving ../../common/ /app/common/
+COPY --chown=modelserving:modelserving ../../configs/ /app/configs/
+
+# Create health check script
+RUN echo '#!/bin/bash\n\
+set -e\n\
+echo "Model Serving Health Check Starting..."\n\
+# Check FastAPI server\n\
+curl -f http://localhost:8000/health || exit 1\n\
+# Check model availability\n\
+curl -f http://localhost:8000/models/status || exit 1\n\
+echo "Model Serving Health Check Passed"' > /app/health_check.sh && \
+    chmod +x /app/health_check.sh && \
+    chown modelserving:modelserving /app/health_check.sh
+
+# Create startup script
+RUN echo '#!/bin/bash\n\
+echo "Starting DD Trading Model Serving..."\n\
+# Wait for dependencies\n\
+echo "Waiting for DDflow and Redis..."\n\
+while ! nc -z ${DDFLOW_HOST:-ddflow} ${DDFLOW_PORT:-5000}; do sleep 1; done\n\
+while ! nc -z ${REDIS_HOST:-redis} ${REDIS_PORT:-6379}; do sleep 1; done\n\
+\n\
+echo "Dependencies ready, starting FastAPI server..."\n\
+exec uvicorn model_serving.main:app \\\
+    --host 0.0.0.0 \\\
+    --port 8000 \\\
+    --workers 2 \\\
+    --loop uvloop \\\
+    --http httptools' > /app/start-serving.sh && \
+    chmod +x /app/start-serving.sh && \
+    chown modelserving:modelserving /app/start-serving.sh
+
+# Switch to non-root user
+USER modelserving
+
+# Expose FastAPI port
+EXPOSE 8000
+
+# Add health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD /app/health_check.sh
+
+# Set default environment variables
+ENV DDFLOW_TRACKING_URI="http://ddflow:5000" \
+    REDIS_URL="redis://redis:6379/1" \
+    MODEL_REGISTRY_URI="http://ddflow:5000" \
+    LOG_LEVEL="INFO"
+
+# Default command
+CMD ["/app/start-serving.sh"]

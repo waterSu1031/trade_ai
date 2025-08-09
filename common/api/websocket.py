@@ -11,6 +11,7 @@ class WebSocketManager:
     """웹소켓 연결 관리"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         self.connections: Set[WebSocketServerProtocol] = set()
         self.subscriptions: Dict[str, Set[WebSocketServerProtocol]] = {}
         self.logger = logging.getLogger(__name__)
@@ -95,6 +96,7 @@ class PredictionBroadcaster:
     """예측 결과 브로드캐스터"""
     
     def __init__(self, manager: WebSocketManager):
+        """내부 헬퍼 메서드"""
         self.manager = manager
         self.running = False
         
@@ -144,6 +146,7 @@ class MarketDataBroadcaster:
     """시장 데이터 브로드캐스터"""
     
     def __init__(self, manager: WebSocketManager):
+        """내부 헬퍼 메서드"""
         self.manager = manager
         self.running = False
         

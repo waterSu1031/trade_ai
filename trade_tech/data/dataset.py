@@ -19,6 +19,7 @@ class TechTimeSeriesDataset(TimeSeriesDataset):
     """기술적 분석을 위한 시계열 데이터셋"""
     
     def __init__(self, config: Dict[str, Any], mode: str = 'train'):
+        """내부 헬퍼 메서드"""
         self.symbol = config.get('symbol', 'default')
         self.use_technical_indicators = config.get('use_technical_indicators', True)
         self.augmentation_enabled = config.get('augmentation_enabled', False)
@@ -182,6 +183,7 @@ class MultiSymbolDataset(Dataset):
     """여러 종목을 포함하는 데이터셋"""
     
     def __init__(self, symbols: List[str], config: Dict[str, Any], mode: str = 'train'):
+        """내부 헬퍼 메서드"""
         self.symbols = symbols
         self.config = config
         self.mode = mode
@@ -201,6 +203,7 @@ class MultiSymbolDataset(Dataset):
         self.total_size = self.cumulative_sizes[-1]
         
     def __len__(self) -> int:
+        """내부 헬퍼 메서드"""
         return self.total_size
         
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
@@ -227,6 +230,7 @@ class StreamingDataset:
     """실시간 스트리밍 데이터를 위한 데이터셋"""
     
     def __init__(self, 
+        """내부 헬퍼 메서드"""
                  symbol: str,
                  sequence_length: int,
                  features: List[str],

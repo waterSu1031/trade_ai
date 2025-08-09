@@ -1,0 +1,350 @@
+# DD Trading System - 운영용 Docker Compose
+# 전체 시스템 배포 (모든 서비스 포함)
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: dd_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-freeksj}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Lsld1501}
+      POSTGRES_DB: ${POSTGRES_DB:-dd_trading}
+    ports:
+      - "${POSTGRES_PORT:-25432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./ddops/scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - dd_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-freeksj} -d ${POSTGRES_DB:-dd_trading}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  redis:
+    image: redis:7-alpine
+    container_name: dd_redis
+    restart: always
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD:-ddredis2024}
+    ports:
+      - "${REDIS_PORT:-26379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dd_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+  ddflow:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.ddflow
+    image: ddflow:${VERSION:-latest}
+    container_name: dd_ddflow
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-freeksj}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Lsld1501}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-dd_trading}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-ddredis2024}
+      PYTHONPATH: /app
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DDFLOW_SECRET_KEY: ${DDFLOW_SECRET_KEY:-ddflow-secret-key-2024}
+      DEVELOPMENT_MODE: "false"
+    ports:
+      - "${DDFLOW_PORT:-25000}:5000"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ddflow_data:/ddflow/ddflow_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dd_network
+    command: gunicorn -w 4 -b 0.0.0.0:5000 --timeout 120 ddops.ddflow.server:app
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+
+  airflow-webserver:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.airflow
+    image: dd_airflow:${VERSION:-latest}
+    container_name: dd_airflow_webserver
+    restart: always
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-freeksj}:${POSTGRES_PASSWORD:-Lsld1501}@postgres:5432/${POSTGRES_DB:-dd_trading}
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-airflow-secret-key-2024}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-YIBcq3XXMsoNxe3fZQSvJzHE86ynzjrvgNahOXxPyv0=}
+      AIRFLOW_UID: 50000
+      PYTHONPATH: /app
+    ports:
+      - "${AIRFLOW_PORT:-28080}:8080"
+    volumes:
+      - ./ddops/airflow/dags:/opt/airflow/dags
+      - ./ddops/airflow/logs:/opt/airflow/logs
+      - ./ddops/airflow/plugins:/opt/airflow/plugins
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    networks:
+      - dd_network
+    command: webserver
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  airflow-scheduler:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.airflow
+    image: dd_airflow:${VERSION:-latest}
+    container_name: dd_airflow_scheduler
+    restart: always
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-freeksj}:${POSTGRES_PASSWORD:-Lsld1501}@postgres:5432/${POSTGRES_DB:-dd_trading}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-YIBcq3XXMsoNxe3fZQSvJzHE86ynzjrvgNahOXxPyv0=}
+      AIRFLOW_UID: 50000
+      PYTHONPATH: /app
+    volumes:
+      - ./ddops/airflow/dags:/opt/airflow/dags
+      - ./ddops/airflow/logs:/opt/airflow/logs
+      - ./ddops/airflow/plugins:/opt/airflow/plugins
+      - ./configs:/app/configs:ro
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    networks:
+      - dd_network
+    command: scheduler
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  airflow-init:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.airflow
+    image: dd_airflow:${VERSION:-latest}
+    container_name: dd_airflow_init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-freeksj}:${POSTGRES_PASSWORD:-Lsld1501}@postgres:5432/${POSTGRES_DB:-dd_trading}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-YIBcq3XXMsoNxe3fZQSvJzHE86ynzjrvgNahOXxPyv0=}
+      AIRFLOW_UID: 50000
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_USERNAME:-ddadmin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_PASSWORD:-ddadmin2024}
+    volumes:
+      - ./ddops/airflow/logs:/opt/airflow/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dd_network
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username $${_AIRFLOW_WWW_USER_USERNAME} \
+          --password $${_AIRFLOW_WWW_USER_PASSWORD} \
+          --firstname DD \
+          --lastname Admin \
+          --role Admin \
+          --email admin@ddtrading.com || true
+        airflow connections create-default-connections || true
+
+  model-serving:
+    build:
+      context: .
+      dockerfile: ./ddops/serving/docker/Dockerfile.torchserve
+    image: dd_model_serving:${VERSION:-latest}
+    container_name: dd_model_serving
+    restart: always
+    environment:
+      TS_CONFIG_FILE: /app/config/torchserve_config.properties
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-ddredis2024}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-freeksj}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Lsld1501}
+      POSTGRES_DB: ${POSTGRES_DB:-dd_trading}
+    ports:
+      - "${MODEL_SERVING_PORT:-28090}:8080"
+      - "${MODEL_METRICS_PORT:-28091}:8081"
+      - "${MODEL_GRPC_PORT:-27070}:7070"
+    volumes:
+      - ./models:/app/models
+      - ./ddops/serving/config:/app/config:ro
+      - ./logs/model_serving:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - dd_network
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./ddops/serving/docker/Dockerfile.gateway
+    image: dd_api_gateway:${VERSION:-latest}
+    container_name: dd_api_gateway
+    restart: always
+    environment:
+      MODEL_SERVING_URL: http://model-serving:8080
+      DDFLOW_URL: http://ddflow:5000
+      AIRFLOW_URL: http://airflow-webserver:8080
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-ddredis2024}
+      API_KEY: ${API_KEY:-dd-api-key-2024}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${API_GATEWAY_PORT:-28000}:8000"
+    depends_on:
+      - ddflow
+      - model-serving
+    networks:
+      - dd_network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.jupyter
+    image: dd_jupyter:${VERSION:-latest}
+    container_name: dd_jupyter
+    restart: always
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-ddtrading2024}
+      PYTHONPATH: /app
+      DDFLOW_TRACKING_URI: http://ddflow:5000
+    ports:
+      - "${JUPYTER_PORT:-28888}:8888"
+    volumes:
+      - ./notebooks:/app/notebooks
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./configs:/app/configs:ro
+      - ./common:/app/common:ro
+      - ./trade_tech:/app/trade_tech:ro
+    depends_on:
+      - ddflow
+    networks:
+      - dd_network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+
+  nginx:
+    image: nginx:alpine
+    container_name: dd_nginx
+    restart: always
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./ddops/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ddops/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./ddops/nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - api-gateway
+      - ddflow
+      - airflow-webserver
+      - jupyter
+    networks:
+      - dd_network
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+networks:
+  dd_network:
+    name: dd_network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+volumes:
+  postgres_data:
+    name: dd_postgres_data
+    driver: local
+  redis_data:
+    name: dd_redis_data
+    driver: local
+  ddflow_data:
+    name: dd_ddflow_data
+    driver: local

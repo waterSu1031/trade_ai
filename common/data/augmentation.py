@@ -9,6 +9,7 @@ class DataAugmenter:
     """데이터 증강을 위한 기본 클래스"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """내부 헬퍼 메서드"""
         self.config = config or {}
         self.augmentation_prob = self.config.get('augmentation_prob', 0.5)
         self.seed = self.config.get('seed', 42)
@@ -36,6 +37,7 @@ class TimeSeriesAugmenter(DataAugmenter):
     """시계열 데이터 전용 증강"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """내부 헬퍼 메서드"""
         super().__init__(config)
         self.noise_level = self.config.get('noise_level', 0.01)
         self.shift_range = self.config.get('shift_range', 5)
@@ -141,6 +143,7 @@ class TabularAugmenter(DataAugmenter):
     """테이블 데이터 전용 증강"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """내부 헬퍼 메서드"""
         super().__init__(config)
         self.mixup_alpha = self.config.get('mixup_alpha', 0.2)
         self.cutmix_prob = self.config.get('cutmix_prob', 0.5)
@@ -213,6 +216,7 @@ class AugmentationPipeline:
     """여러 증강 기법을 순차적으로 적용하는 파이프라인"""
     
     def __init__(self, augmenters: List[DataAugmenter]):
+        """내부 헬퍼 메서드"""
         self.augmenters = augmenters
         
     def apply(self, data: Union[np.ndarray, pd.DataFrame], 

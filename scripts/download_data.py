@@ -85,6 +85,7 @@ def download_multiple_stocks(
 
 
 def main():
+    """main 함수"""
     parser = argparse.ArgumentParser(description='Download stock market data')
     
     parser.add_argument(

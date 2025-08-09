@@ -63,6 +63,7 @@ class TrainingPipeline:
     """모델 학습 파이프라인"""
     
     def __init__(self, config: TrainingConfig):
+        """내부 헬퍼 메서드"""
         self.config = config
         self.logger = logging.getLogger(__name__)
         
@@ -295,6 +296,7 @@ class TrainingPipeline:
     def optimize_hyperparameters(self) -> Dict[str, Any]:
         """Optuna를 사용한 하이퍼파라미터 최적화"""
         def objective(trial):
+            """objective 함수"""
             # 하이퍼파라미터 샘플링
             self.config.learning_rate = trial.suggest_loguniform('learning_rate', 1e-5, 1e-2)
             self.config.batch_size = trial.suggest_categorical('batch_size', [16, 32, 64])

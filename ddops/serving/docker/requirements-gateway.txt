@@ -1,0 +1,59 @@
+# API Gateway Requirements
+# Unified gateway for DD Trading system services
+
+# Core web framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+starlette==0.27.0
+
+# HTTP clients for service communication
+httpx==0.25.2
+aiohttp==3.9.1
+requests==2.31.0
+
+# Authentication and security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+
+# Configuration and validation
+pydantic==2.5.0
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+pyyaml==6.0.1
+
+# Caching and session management
+redis==5.0.1
+python-redis-lock==4.0.0
+
+# Database connectivity (if needed)
+psycopg2-binary==2.9.9
+sqlalchemy==2.0.23
+
+# Monitoring and observability
+prometheus-client==0.19.0
+opentelemetry-api==1.21.0
+opentelemetry-instrumentation-fastapi==0.42b0
+structlog==23.2.0
+
+# Performance and serialization
+ujson==5.8.0
+orjson==3.9.10
+msgpack==1.0.7
+
+# Rate limiting and throttling
+slowapi==0.1.9
+limits==3.6.0
+
+# Utilities
+python-dateutil==2.8.2
+click==8.1.7
+jinja2==3.1.2
+
+# Development and testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+faker==20.1.0
+
+# Load balancing and circuit breaker
+aiobreaker==1.2.0

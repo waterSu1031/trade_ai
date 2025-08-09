@@ -1,0 +1,93 @@
+# DD Trading System - 개발용 Docker Compose
+# 인프라 서비스만 포함 (PostgreSQL, Redis, DDflow)
+# 모델 학습 및 개발은 로컬에서 실행
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: dd_postgres_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: freeksj
+      POSTGRES_PASSWORD: Lsld1501
+      POSTGRES_DB: dd_trading
+    ports:
+      - "25432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    networks:
+      - dd_network_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freeksj -d dd_trading"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: dd_redis_dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "26379:6379"
+    volumes:
+      - redis_data_dev:/data
+    networks:
+      - dd_network_dev
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ddflow:
+    build:
+      context: .
+      dockerfile: ./ddops/docker/Dockerfile.ddflow
+    image: ddflow:dev
+    container_name: dd_ddflow_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: freeksj
+      POSTGRES_PASSWORD: Lsld1501
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: dd_trading
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PYTHONPATH: /app
+      LOG_LEVEL: DEBUG
+      DEVELOPMENT_MODE: "true"
+    ports:
+      - "25000:5000"
+    volumes:
+      - ./configs:/app/configs
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./ddops/ddflow:/app/ddops/ddflow
+      - ddflow_data_dev:/ddflow/ddflow_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dd_network_dev
+    command: python -m ddops.ddflow.server --host 0.0.0.0 --port 5000 --dev
+
+networks:
+  dd_network_dev:
+    name: dd_network_dev
+    driver: bridge
+
+volumes:
+  postgres_data_dev:
+    name: dd_postgres_data_dev
+    driver: local
+  redis_data_dev:
+    name: dd_redis_data_dev
+    driver: local
+  ddflow_data_dev:
+    name: dd_ddflow_data_dev
+    driver: local

@@ -127,6 +127,7 @@ class UniversalDataLoader:
     """범용 데이터 로더 - 다양한 소스에서 데이터 로드"""
     
     def __init__(self, config: Optional[Dict[str, Any]] = None):
+        """설정을 받아 범용 데이터 로더를 초기화"""
         self.config = config or {}
         self.cache_dir = Path(self.config.get('cache_dir', './cache'))
         self.cache_dir.mkdir(parents=True, exist_ok=True)

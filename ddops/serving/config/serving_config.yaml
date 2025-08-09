@@ -1,0 +1,152 @@
+# FastAPI Model Serving Configuration
+serving:
+  # API 설정
+  api:
+    host: "0.0.0.0"
+    port: 8000
+    workers: 1
+    reload: false
+    log_level: "info"
+  
+  # 모델 관리
+  models:
+    # 기본 로드할 모델
+    default_models:
+      - name: "PatchTST"
+        version: "latest"
+        stage: null
+      - name: "PatchTST_Production"
+        version: "latest"
+        stage: "Production"
+    
+    # 캐시 설정
+    cache:
+      enabled: true
+      directory: "/app/model_cache"
+      max_size_gb: 10
+    
+    # 메모리 관리
+    memory:
+      max_loaded_models: 5
+      unload_after_minutes: 30
+  
+  # 데이터 설정
+  data:
+    # Yahoo Finance 설정
+    yfinance:
+      default_period: 365  # days
+      default_interval: "1d"
+      retry_count: 3
+      timeout: 30
+    
+    # 특성 설정
+    features:
+      default:
+        - "Open"
+        - "High"
+        - "Low"
+        - "Close"
+        - "Volume"
+        - "Returns"
+        - "MA_20"
+      
+      technical_indicators:
+        - "MA_5"
+        - "MA_20"
+        - "MA_50"
+        - "RSI"
+        - "Volatility"
+        - "Volume_MA"
+  
+  # 예측 설정
+  prediction:
+    # 기본 파라미터
+    default_seq_len: 336
+    default_pred_len: 96
+    max_pred_len: 192
+    
+    # 캐싱
+    cache:
+      enabled: true
+      ttl_seconds: 300  # 5분
+      redis_url: "redis://redis:6379"
+    
+    # 배치 처리
+    batch:
+      max_concurrent: 10
+      timeout_seconds: 300
+  
+  # 심볼별 모델 매핑
+  symbol_models:
+    # 기술주
+    tech_stocks:
+      symbols: ["AAPL", "GOOGL", "MSFT", "META", "NVDA", "AMZN", "TSLA"]
+      preferred_model: "PatchTST_Tech"
+    
+    # 에너지
+    energy_stocks:
+      symbols: ["XOM", "CVX", "COP", "SLB", "EOG"]
+      preferred_model: "PatchTST_Energy"
+    
+    # 금융
+    finance_stocks:
+      symbols: ["JPM", "BAC", "WFC", "GS", "MS"]
+      preferred_model: "PatchTST_Finance"
+    
+    # 헬스케어
+    healthcare_stocks:
+      symbols: ["JNJ", "UNH", "PFE", "ABBV", "TMO"]
+      preferred_model: "PatchTST_Healthcare"
+  
+  # 모니터링
+  monitoring:
+    # 메트릭 수집
+    metrics:
+      enabled: true
+      export_interval: 60  # seconds
+      prometheus_port: 9090
+    
+    # 로깅
+    logging:
+      level: "INFO"
+      format: "json"
+      file: "/app/logs/serving.log"
+    
+    # 알림
+    alerts:
+      error_threshold: 10  # errors per minute
+      latency_threshold_ms: 1000
+  
+  # MLflow 연결
+  mlflow:
+    tracking_uri: "http://mlflow:5000"
+    registry_uri: "http://mlflow:5000"
+    artifact_location: "/app/mlruns"
+    
+    # 모델 레지스트리 설정
+    registry:
+      auto_reload: true
+      check_interval: 300  # seconds
+      stages_priority:
+        - "Production"
+        - "Staging"
+        - "None"
+  
+  # 보안
+  security:
+    # API 키 (실제 운영에서는 환경변수로)
+    api_key_enabled: false
+    api_keys: []
+    
+    # CORS
+    cors:
+      enabled: true
+      allow_origins: ["*"]
+      allow_methods: ["*"]
+      allow_headers: ["*"]
+    
+    # Rate limiting
+    rate_limit:
+      enabled: false
+      requests_per_minute: 60
+      burst_size: 10

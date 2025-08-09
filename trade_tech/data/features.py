@@ -110,6 +110,7 @@ class FeatureTransformer:
     """특징 변환 클래스"""
     
     def __init__(self):
+        """내부 헬퍼 메서드"""
         self.transformations = {}
         
     def add_log_transform(self, columns: List[str], offset: float = 1e-8):

@@ -48,6 +48,7 @@ class TechDataConfig(DataConfig):
     target_transform: str = 'returns'  # 'price', 'returns', 'log_returns'
     
     def __post_init__(self):
+        """내부 헬퍼 메서드"""
         super().__post_init__()
         
         # 기본 지표 설정
@@ -90,6 +91,7 @@ class TechTrainingConfig(TrainingConfig):
     metrics: list = None
     
     def __post_init__(self):
+        """내부 헬퍼 메서드"""
         super().__post_init__()
         
         # 기본 메트릭 설정
@@ -104,6 +106,7 @@ class TechConfig:
     """Tech 모듈 전체 설정"""
     
     def __init__(self, config_path: Path = None):
+        """내부 헬퍼 메서드"""
         if config_path and config_path.exists():
             # 파일에서 로드
             import yaml

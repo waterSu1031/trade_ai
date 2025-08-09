@@ -91,6 +91,7 @@ class CosineAnnealingWarmRestarts(_LRScheduler):
     """코사인 어닐링 with Warm Restart"""
     
     def __init__(self, optimizer, T_0, T_mult=1, eta_min=0, last_epoch=-1):
+        """내부 헬퍼 메서드"""
         self.T_0 = T_0
         self.T_i = T_0
         self.T_mult = T_mult
@@ -99,11 +100,13 @@ class CosineAnnealingWarmRestarts(_LRScheduler):
         super(CosineAnnealingWarmRestarts, self).__init__(optimizer, last_epoch)
         
     def get_lr(self):
+        """값을 가져와 반환"""
         return [self.eta_min + (base_lr - self.eta_min) * 
                 (1 + math.cos(math.pi * self.T_cur / self.T_i)) / 2
                 for base_lr in self.base_lrs]
                 
     def step(self, epoch=None):
+        """step 함수"""
         if epoch is None:
             epoch = self.last_epoch + 1
             self.T_cur = self.T_cur + 1
@@ -133,11 +136,13 @@ class PolynomialLR(_LRScheduler):
     """다항식 학습률 감소"""
     
     def __init__(self, optimizer, total_iters, power=1.0, last_epoch=-1):
+        """내부 헬퍼 메서드"""
         self.total_iters = total_iters
         self.power = power
         super(PolynomialLR, self).__init__(optimizer, last_epoch)
         
     def get_lr(self):
+        """값을 가져와 반환"""
         if self.last_epoch == 0 or self.last_epoch > self.total_iters:
             return [group['lr'] for group in self.optimizer.param_groups]
             
@@ -150,11 +155,13 @@ class WarmupLinearSchedule(_LRScheduler):
     """Linear warmup and linear decay"""
     
     def __init__(self, optimizer, warmup_steps, t_total, last_epoch=-1):
+        """내부 헬퍼 메서드"""
         self.warmup_steps = warmup_steps
         self.t_total = t_total
         super(WarmupLinearSchedule, self).__init__(optimizer, last_epoch)
         
     def get_lr(self):
+        """값을 가져와 반환"""
         if self.last_epoch < self.warmup_steps:
             return [base_lr * self.last_epoch / self.warmup_steps 
                    for base_lr in self.base_lrs]
@@ -166,12 +173,14 @@ class WarmupCosineSchedule(_LRScheduler):
     """Cosine 스케줄링 with Linear warmup"""
     
     def __init__(self, optimizer, warmup_steps, t_total, cycles=0.5, last_epoch=-1):
+        """내부 헬퍼 메서드"""
         self.warmup_steps = warmup_steps
         self.t_total = t_total
         self.cycles = cycles
         super(WarmupCosineSchedule, self).__init__(optimizer, last_epoch)
         
     def get_lr(self):
+        """값을 가져와 반환"""
         if self.last_epoch < self.warmup_steps:
             return [base_lr * self.last_epoch / self.warmup_steps 
                    for base_lr in self.base_lrs]
@@ -184,11 +193,13 @@ class NoamScheduler(_LRScheduler):
     """Noam 스케줄러 (Transformer 논문)"""
     
     def __init__(self, optimizer, d_model, warmup_steps=4000, last_epoch=-1):
+        """내부 헬퍼 메서드"""
         self.d_model = d_model
         self.warmup_steps = warmup_steps
         super(NoamScheduler, self).__init__(optimizer, last_epoch)
         
     def get_lr(self):
+        """값을 가져와 반환"""
         step = max(1, self.last_epoch)
         scale = self.d_model ** (-0.5) * min(step ** (-0.5), 
                                              step * self.warmup_steps ** (-1.5))
@@ -199,6 +210,7 @@ class AdaptiveScheduler:
     """적응적 학습률 스케줄러"""
     
     def __init__(self, optimizer: Optimizer, 
+        """내부 헬퍼 메서드"""
                  initial_lr: float,
                  patience: int = 10,
                  factor: float = 0.5,
@@ -238,6 +250,7 @@ class SchedulerManager:
     """여러 스케줄러를 관리하는 클래스"""
     
     def __init__(self, schedulers: List[_LRScheduler]):
+        """내부 헬퍼 메서드"""
         self.schedulers = schedulers
         
     def step(self, metrics: Optional[float] = None, epoch: Optional[int] = None):

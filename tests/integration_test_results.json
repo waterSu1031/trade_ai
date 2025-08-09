@@ -1,0 +1,141 @@
+{
+  "test_suite_results": {
+    "docker_services": {
+      "configured_services": [
+        "postgres",
+        "redis",
+        "mlflow",
+        "airflow-init",
+        "airflow-scheduler",
+        "airflow-webserver",
+        "jupyter",
+        "torchserve",
+        "model-serving",
+        "serving-gateway"
+      ],
+      "docker_ps_output": "        Name                      Command                  State                        Ports                  \n---------------------------------------------------------------------------------------------------------------\ndd_airflow_init        /bin/bash -c  airflow db i ...   Exit 0                                                 \ndd_airflow_scheduler   /usr/bin/dumb-init -- /ent ...   Up             8080/tcp                                \ndd_airflow_webserver   /usr/bin/dumb-init -- /ent ...   Up             0.0.0.0:8080->8080/tcp,:::8080->8080/tcp\ndd_mlflow              mlflow server --backend-st ...   Up             0.0.0.0:5000->5000/tcp,:::5000->5000/tcp\ndd_postgres            docker-entrypoint.sh postgres    Up (healthy)   0.0.0.0:5432->5432/tcp,:::5432->5432/tcp\ndd_redis               docker-entrypoint.sh redis ...   Up (healthy)   0.0.0.0:6379->6379/tcp,:::6379->6379/tcp\n",
+      "running_services_count": 5,
+      "status": "success"
+    },
+    "network_connectivity": {
+      "connectivity": {
+        "mlflow": {
+          "status": "reachable",
+          "status_code": 200,
+          "response_time": 0.002247
+        },
+        "airflow": {
+          "status": "reachable",
+          "status_code": 200,
+          "response_time": 0.021268
+        },
+        "serving-gateway": {
+          "status": "reachable",
+          "status_code": 207,
+          "response_time": 0.004348
+        },
+        "torchserve-inference": {
+          "status": "reachable",
+          "status_code": 404,
+          "response_time": 0.021343
+        },
+        "torchserve-management": {
+          "status": "unreachable",
+          "error": "connection_refused"
+        }
+      },
+      "reachable_services": 4,
+      "total_services": 5
+    },
+    "data_pipeline_flow": {
+      "directories": {
+        "data/raw": {
+          "exists": true,
+          "is_writable": true
+        },
+        "data/processed": {
+          "exists": true,
+          "is_writable": true
+        },
+        "data/artifacts": {
+          "exists": true,
+          "is_writable": true
+        }
+      },
+      "pipeline_scripts": {
+        "pipelines/data_pipeline.py": "valid_syntax",
+        "pipelines/training_pipeline.py": "valid_syntax"
+      },
+      "config_files": {
+        "configs/data_config.yaml": "valid_yaml",
+        "configs/model_config.yaml": "valid_yaml",
+        "mlops/airflow/variables.json": "missing"
+      },
+      "status": "success"
+    },
+    "mlflow_integration": {
+      "server_status": "healthy",
+      "api_endpoints": {
+        "/api/2.0/mlflow/experiments/list": {
+          "status_code": 404,
+          "accessible": true
+        },
+        "/api/2.0/mlflow/registered-models/list": {
+          "status_code": 404,
+          "accessible": true
+        }
+      },
+      "mlflow_client": "mlflow_not_installed",
+      "status": "success"
+    },
+    "model_serving_pipeline": {
+      "gateway_status": "unhealthy: 207"
+    },
+    "airflow_dags": {
+      "webserver_status": "healthy",
+      "cli_dag_list": "success",
+      "active_dags_count": 0,
+      "status": "success"
+    },
+    "end_to_end_workflow": {
+      "workflow_steps": [
+        {
+          "step": "data_collection",
+          "status": "simulated",
+          "timestamp": "2025-08-09T17:08:06.256960",
+          "details": "Data collection pipeline structure verified"
+        },
+        {
+          "step": "model_training",
+          "status": "failed",
+          "timestamp": "2025-08-09T17:08:06.257138",
+          "error": "No module named 'mlflow'"
+        },
+        {
+          "step": "model_serving",
+          "status": "degraded",
+          "timestamp": "2025-08-09T17:08:06.260424",
+          "details": "Gateway status: 207"
+        },
+        {
+          "step": "pipeline_orchestration",
+          "status": "verified",
+          "timestamp": "2025-08-09T17:08:06.260558",
+          "details": "Found 0 DAG files"
+        }
+      ],
+      "total_steps": 4,
+      "successful_steps": 2,
+      "workflow_health": 0.5,
+      "status": "success"
+    }
+  },
+  "summary": {
+    "total_tests": 7,
+    "successful_tests": 5,
+    "success_rate": 0.7142857142857143,
+    "start_time": "2025-08-09T17:08:02.467014",
+    "end_time": "2025-08-09T17:08:06.260656",
+    "duration_seconds": 3.793642
+  }
+}

@@ -15,6 +15,7 @@ class Visualizer:
     """시각화 기본 클래스"""
     
     def __init__(self, style: str = 'seaborn'):
+        """내부 헬퍼 메서드"""
         plt.style.use(style)
         self.default_figsize = (12, 6)
         self.color_palette = sns.color_palette("husl", 8)

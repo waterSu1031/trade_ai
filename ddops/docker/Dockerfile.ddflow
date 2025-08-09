@@ -1,0 +1,95 @@
+# =====================================================
+# DD Trading System - DDflow Server Dockerfile
+# Version: 1.0
+# Description: Data-Driven Flow experiment tracking server
+# Based on MLflow with PostgreSQL backend and enhanced monitoring
+# =====================================================
+
+# Use Python 3.10 slim image for better performance and security
+FROM python:3.10-slim as base
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Create non-root user for security
+RUN groupadd --gid 1001 ddflow && \
+    useradd --uid 1001 --gid ddflow --shell /bin/bash --create-home ddflow
+
+# Install system dependencies and security updates
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Essential tools
+    git \
+    curl \
+    wget \
+    # PostgreSQL client for database operations
+    postgresql-client \
+    # Health check utilities
+    netcat-traditional \
+    # Build tools (needed for some Python packages)
+    gcc \
+    g++ \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements file first (Docker layer caching optimization)
+COPY ddops/docker/requirements-ddflow.txt /app/
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r requirements-ddflow.txt
+
+# Create necessary directories with proper permissions
+RUN mkdir -p /app/ddflow_artifacts \
+    /app/logs \
+    /app/temp \
+    /app/scripts && \
+    chown -R ddflow:ddflow /app
+
+# Copy application files
+COPY --chown=ddflow:ddflow ./ddops/scripts/ /app/scripts/
+COPY --chown=ddflow:ddflow ./common/ /app/common/
+COPY --chown=ddflow:ddflow ./configs/ /app/configs/
+
+# Create health check script
+RUN echo '#!/bin/bash\n\
+set -e\n\
+echo "DDflow Health Check Starting..."\n\
+# Check if MLflow server is responding\n\
+curl -f http://localhost:5000/health || exit 1\n\
+# Check database connectivity\n\
+psql $DATABASE_URL -c "SELECT 1;" > /dev/null || exit 1\n\
+echo "DDflow Health Check Passed"' > /app/health_check.sh && \
+    chmod +x /app/health_check.sh && \
+    chown ddflow:ddflow /app/health_check.sh
+
+# Switch to non-root user
+USER ddflow
+
+# Expose DDflow port
+EXPOSE 5000
+
+# Add health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD /app/health_check.sh
+
+# Set default environment variables
+ENV MLFLOW_BACKEND_STORE_URI="postgresql://ddops:ddops2024@postgres:5432/ddflow" \
+    MLFLOW_DEFAULT_ARTIFACT_ROOT="/app/ddflow_artifacts" \
+    MLFLOW_SERVE_ARTIFACTS=true \
+    MLFLOW_ARTIFACTS_DESTINATION="/app/ddflow_artifacts"
+
+# Default command with enhanced configuration
+CMD ["mlflow", "server", \
+     "--backend-store-uri", "${MLFLOW_BACKEND_STORE_URI}", \
+     "--default-artifact-root", "${MLFLOW_DEFAULT_ARTIFACT_ROOT}", \
+     "--serve-artifacts", \
+     "--host", "0.0.0.0", \
+     "--port", "5000", \
+     "--workers", "2"]

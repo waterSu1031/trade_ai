@@ -46,6 +46,7 @@ class FileCache(CacheBackend):
     """파일 기반 캐시"""
     
     def __init__(self, cache_dir: Union[str, Path] = './cache'):
+        """내부 헬퍼 메서드"""
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.metadata_file = self.cache_dir / '.metadata.json'
@@ -137,6 +138,7 @@ class RedisCache(CacheBackend):
     """Redis 기반 캐시"""
     
     def __init__(self, host: str = 'localhost', port: int = 6379, 
+        """내부 헬퍼 메서드"""
                  db: int = 0, password: Optional[str] = None):
         try:
             self.client = redis.Redis(host=host, port=port, db=db, 
@@ -184,6 +186,7 @@ class DataCache:
     """데이터 캐싱을 위한 고수준 인터페이스"""
     
     def __init__(self, backend: Optional[CacheBackend] = None,
+        """내부 헬퍼 메서드"""
                  config: Optional[Dict[str, Any]] = None):
         self.config = config or {}
         
@@ -280,11 +283,13 @@ class DataCache:
 def cached(ttl: Optional[int] = None, key_prefix: str = ''):
     """함수 결과를 캐싱하는 데코레이터"""
     def decorator(func):
+        """decorator 함수"""
         # 전역 캐시 인스턴스 (필요 시 설정 가능)
         cache = DataCache()
         
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            """wrapper 함수"""
             # 캐시 키 생성
             cache_key = f"{key_prefix}{func.__name__}"
             if args:
